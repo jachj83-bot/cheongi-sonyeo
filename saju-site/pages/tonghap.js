@@ -70,10 +70,10 @@ function makeOrderId() {
 export default function Tonghap() {
   const router = useRouter();
   const [step, setStep] = useState('input');
-  const [form, setForm] = useState({ name: '', year: '', month: '', day: '', hour: '', gender: '', calendar: '양력' });
+  const [form, setForm] = useState({ name: '', year: '', month: '', day: '', hour: '', gender: '', calendar: '양력', worry: '' });
   const [error, setError] = useState('');
   const [deck, setDeck] = useState([]);
-  const [picked, setPicked] = useState(null);
+  const [picked, setPicked] = useState([]); // 고른 순서대로 과거·현재·미래
   const [result, setResult] = useState('');
   const [preview, setPreview] = useState('');
   const [locked, setLocked] = useState(false);
@@ -114,8 +114,13 @@ export default function Tonghap() {
           setLocked(false);
           if (data.stash.meta) {
             setForm(f => ({ ...f, name: data.stash.meta.name, year: data.stash.meta.year, month: data.stash.meta.month, day: data.stash.meta.day }));
-            const matched = TAROT_CARDS.find(c => c.name === data.stash.meta.card);
-            if (matched) setPicked({ ...matched, reversed: !!data.stash.meta.reversed });
+            const metaCards = Array.isArray(data.stash.meta.cards) && data.stash.meta.cards.length
+              ? data.stash.meta.cards
+              : [{ name: data.stash.meta.card, reversed: data.stash.meta.reversed, position: '지금' }];
+            setPicked(metaCards.map(mc => {
+              const matched = TAROT_CARDS.find(c => c.name === mc.name);
+              return matched ? { ...matched, reversed: !!mc.reversed, position: mc.position } : null;
+            }).filter(Boolean));
           }
           setRestoring(false);
           return;
@@ -144,12 +149,22 @@ export default function Tonghap() {
     }
     setError('');
     setDeck(shuffle(TAROT_CARDS).map(c => ({ ...c, reversed: Math.random() > 0.7 })));
+    setPicked([]);
     setStep('pick');
   };
 
-  const pickCard = async (card) => {
-    setPicked(card);
+  const POSITIONS = ['과거', '현재', '미래'];
+
+  const pickCard = (card, idx) => {
+    if (picked.length >= 3 || picked.some(p => p.deckIdx === idx)) return;
+    const next = [...picked, { ...card, deckIdx: idx, position: POSITIONS[picked.length] }];
+    setPicked(next);
+    if (next.length === 3) setTimeout(() => runReading(next), 450);
+  };
+
+  const runReading = async (cards) => {
     setStep('result');
+    window.scrollTo({ top: 0 });
     setLoading(true);
     const oid = makeOrderId();
     setOrderId(oid);
@@ -160,9 +175,10 @@ export default function Tonghap() {
         body: JSON.stringify({
           type: 'tonghap_tarot',
           ...form,
-          card: card.name,
-          cardEn: card.nameEn,
-          reversed: card.reversed,
+          cards: cards.map(c => ({ name: c.name, nameEn: c.nameEn, reversed: c.reversed })),
+          card: cards[0].name,
+          cardEn: cards[0].nameEn,
+          reversed: cards[0].reversed,
           orderId: oid
         })
       });
@@ -248,7 +264,7 @@ export default function Tonghap() {
             <PageHero img="tonghap" alt="사주+타로 통합 분석" accent="#c49ae8" />
             <div style={{fontSize:'10px',letterSpacing:'4px',color:'rgba(196,154,232,0.5)',marginBottom:'12px'}}>가장 정밀한 통합 분석</div>
             <h2 style={{fontFamily:"'Cormorant Garamond', 'Noto Serif KR', serif",fontSize:'30px',fontWeight:'600',marginBottom:'8px',color:'#E8C87E',letterSpacing:'-0.5px'}}>사주로 흐름을,<br/>타로로 지금을 봅니다</h2>
-            <p style={{fontSize:'12px',color:'rgba(237,233,242,0.3)',marginBottom:'36px',letterSpacing:'1px'}}>생년월일시를 넣고, 카드 한 장을 뽑아 통합 리딩을 받아보세요</p>
+            <p style={{fontSize:'12px',color:'rgba(237,233,242,0.3)',marginBottom:'36px',letterSpacing:'1px'}}>생년월일시와 고민을 넣고, 카드 세 장을 뽑아 통합 리딩을 받아보세요</p>
 
             <div style={{marginBottom:'20px'}}>
               <label style={S.label}>이름</label>
@@ -300,6 +316,12 @@ export default function Tonghap() {
               </div>
             </div>
 
+            <div style={{marginBottom:'36px'}}>
+              <label style={S.label}>지금 가장 궁금한 것 (선택)</label>
+              <textarea value={form.worry} maxLength={100} rows={3} onChange={e=>setForm({...form,worry:e.target.value})} placeholder="예) 지금 하는 일을 더 키워도 될까요? / 그 사람과 다시 이어질까요?" style={{...S.input,resize:'none',lineHeight:'1.6'}} />
+              <div style={{textAlign:'right',fontSize:'11px',color:'rgba(237,233,242,0.3)',marginTop:'4px'}}>{(form.worry || '').length}/100</div>
+            </div>
+
             {error && <p style={{color:'#ff6b6b',fontSize:'13px',marginBottom:'16px',padding:'10px 14px',background:'rgba(255,107,107,0.08)',borderRadius:'4px'}}>⚠️ {error}</p>}
 
             <button onClick={goToCards} style={{width:'100%',background:'linear-gradient(135deg,rgba(232,200,126,0.15),rgba(155,109,214,0.15))',color:'#E8C87E',padding:'16px',border:'1px solid rgba(196,154,232,0.4)',borderRadius:'2px',fontSize:'14px',fontWeight:'500',cursor:'pointer',letterSpacing:'2px',fontFamily:'inherit'}}>
@@ -313,12 +335,20 @@ export default function Tonghap() {
         <div style={{minHeight:'100vh',background:'#0B0A1F'}}>
           <div style={{maxWidth:'480px',margin:'0 auto',padding:'32px 20px 80px'}}>
             <div style={{textAlign:'center',marginBottom:'24px'}}>
-              <h2 style={{fontFamily:"'Cormorant Garamond', serif",fontSize:'20px',color:'#c49ae8',marginBottom:'8px'}}>직감이 가는 카드 한 장을 고르세요</h2>
-              <p style={{fontSize:'13px',color:'rgba(237,233,242,0.35)'}}>{form.name}님의 사주와 지금 이 카드가 만나요</p>
+              <h2 style={{fontFamily:"'Cormorant Garamond', serif",fontSize:'20px',color:'#c49ae8',marginBottom:'8px'}}>직감이 가는 카드 세 장을 차례로 고르세요</h2>
+              <p style={{fontSize:'13px',color:'rgba(237,233,242,0.35)'}}>첫 장은 과거, 둘째 장은 현재, 셋째 장은 미래예요</p>
+            </div>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'10px',marginBottom:'22px'}}>
+              {POSITIONS.map((pos, i) => (
+                <div key={pos} style={{textAlign:'center',padding:'10px 4px',border:`1px solid ${picked[i] ? 'rgba(232,200,126,0.6)' : 'rgba(232,200,126,0.15)'}`,borderRadius:'6px',background: picked[i] ? 'rgba(232,200,126,0.08)' : 'transparent'}}>
+                  <div style={{fontSize:'11px',color:'rgba(232,200,126,0.6)',letterSpacing:'2px'}}>{pos}</div>
+                  <div style={{fontSize:'13px',color: picked[i] ? '#E8C87E' : 'rgba(237,233,242,0.3)',marginTop:'4px',fontWeight:'600'}}>{picked[i] ? '선택 완료' : (i === picked.length ? '고르는 중' : '·')}</div>
+                </div>
+              ))}
             </div>
             <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:'10px'}}>
               {deck.slice(0, 16).map((card, idx) => (
-                <div key={idx} onClick={() => pickCard(card)} className="cb-pick">
+                <div key={idx} onClick={() => pickCard(card, idx)} className="cb-pick" style={{opacity: picked.some(p => p.deckIdx === idx) ? 0.2 : 1, pointerEvents: picked.some(p => p.deckIdx === idx) ? 'none' : 'auto'}}>
                   <CardBack idx={idx} />
                 </div>
               ))}
@@ -330,10 +360,15 @@ export default function Tonghap() {
       {step === 'result' && (
         <div style={{minHeight:'100vh',background:'#0B0A1F'}}>
           <div style={{maxWidth:'600px',margin:'0 auto',padding:'32px 20px 80px'}}>
-            {picked && (
-              <div style={{textAlign:'center',marginBottom:'24px'}}>
-                <img src={picked.img} alt={picked.name} style={{width:'110px',aspectRatio:'2/3',objectFit:'cover',borderRadius:'8px',border:'1px solid rgba(232,200,126,0.3)',boxShadow:'0 10px 30px rgba(0,0,0,0.5)',transform:picked.reversed?'rotate(180deg)':'none',marginBottom:'10px'}} />
-                <div style={{fontSize:'14px',color:'#c49ae8',fontWeight:'700'}}>{picked.name}{picked.reversed?' (역방향)':''}</div>
+            {picked.length > 0 && (
+              <div style={{display:'flex',justifyContent:'center',gap:'12px',marginBottom:'24px'}}>
+                {picked.map(c => (
+                  <div key={c.position + c.name} style={{textAlign:'center',width:'31%',maxWidth:'120px'}}>
+                    <div style={{fontSize:'11px',color:'rgba(232,200,126,0.6)',letterSpacing:'2px',marginBottom:'6px'}}>{c.position}</div>
+                    <img src={c.img} alt={c.name} style={{width:'100%',aspectRatio:'2/3',objectFit:'cover',borderRadius:'8px',border:'1px solid rgba(232,200,126,0.3)',boxShadow:'0 10px 30px rgba(0,0,0,0.5)',transform:c.reversed?'rotate(180deg)':'none',marginBottom:'8px'}} />
+                    <div style={{fontSize:'13px',color:'#c49ae8',fontWeight:'700'}}>{c.name}{c.reversed?' (역)':''}</div>
+                  </div>
+                ))}
               </div>
             )}
 
@@ -355,7 +390,7 @@ export default function Tonghap() {
                 <div style={{position:'relative',background:'linear-gradient(180deg,rgba(11,10,31,0) 0%,rgba(11,10,31,0.97) 60%)',height:'80px',marginTop:'-80px',marginBottom:'8px',pointerEvents:'none'}} />
 
                 <div style={{background:'rgba(196,154,232,0.06)',border:'1px solid rgba(196,154,232,0.35)',borderRadius:'6px',padding:'24px',marginBottom:'20px',textAlign:'center'}}>
-                  <div style={{fontFamily:"'Cormorant Garamond', serif",fontSize:'17px',color:'#c49ae8',marginBottom:'6px'}}>뽑힌 카드가 말하는 것부터 재물·연애·앞으로의 흐름까지</div>
+                  <div style={{fontFamily:"'Cormorant Garamond', serif",fontSize:'17px',color:'#c49ae8',marginBottom:'6px'}}>고민에 대한 답부터 재물·연애·앞으로의 흐름까지</div>
                   <div style={{fontSize:'12px',color:'rgba(237,233,242,0.4)',marginBottom:'18px'}}>나머지 내용은 결제 후 바로 확인하실 수 있어요</div>
 
                   <input
@@ -382,7 +417,7 @@ export default function Tonghap() {
                 </div>
 
                 <div style={{display:'flex',gap:'10px'}}>
-                  <button onClick={()=>{setStep('input');setResult('');setPreview('');setLocked(false);setOrderId(null);setPicked(null);router.replace('/tonghap');}} style={{flex:1,background:'rgba(232,200,126,0.1)',color:'#E8C87E',padding:'14px',border:'1px solid rgba(232,200,126,0.3)',borderRadius:'4px',fontSize:'14px',cursor:'pointer'}}>
+                  <button onClick={()=>{setStep('input');setResult('');setPreview('');setLocked(false);setOrderId(null);setPicked([]);router.replace('/tonghap');}} style={{flex:1,background:'rgba(232,200,126,0.1)',color:'#E8C87E',padding:'14px',border:'1px solid rgba(232,200,126,0.3)',borderRadius:'4px',fontSize:'14px',cursor:'pointer'}}>
                     다시 보기
                   </button>
                   <a href="/" style={{flex:1,textAlign:'center',background:'none',color:'rgba(237,233,242,0.4)',padding:'14px',border:'1px solid rgba(255,255,255,0.1)',borderRadius:'4px',fontSize:'14px',textDecoration:'none'}}>
