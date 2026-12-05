@@ -554,33 +554,51 @@ ${days.join(' / ')}
         return singangOf(bigyeopScore, !!saju.hourPillar);
       })();
 
-      const prompt = `당신은 사주와 타로를 함께 보는 30년 경력의 명리학 전문가이자 타로 마스터입니다. ${name || '의뢰인'}님을 위해 사주로 큰 흐름을 짚고, 타로로 지금 이 순간의 기운을 겹쳐서 하나의 통합된 리딩을 해주세요.
+      // 카드 3장(과거·현재·미래). 예전 화면처럼 한 장만 오면 '지금' 한 장으로 본다.
+      const POS = ['과거', '현재', '미래'];
+      const rawCards = Array.isArray(req.body.cards) && req.body.cards.length ? req.body.cards.slice(0, 3) : [{ name: card, nameEn: cardEn, reversed }];
+      const spread = rawCards.map((c, i) => ({
+        name: String(c.name || '').slice(0, 20),
+        nameEn: String(c.nameEn || '').slice(0, 30),
+        reversed: !!c.reversed,
+        position: rawCards.length === 1 ? '지금' : POS[i],
+      }));
+      const worry = String(req.body.worry || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+      const cardLines = spread.map(c => `${c.position}: ${c.name} (${c.nameEn}) — ${c.reversed ? '역방향' : '정방향'}`).join('\n');
+      const cardHeads = spread.map(c => `${c.position} · ${c.name}${c.reversed ? ' (역방향)' : ''}`).join(' / ');
+
+      const prompt = `당신은 사주와 타로를 함께 보는 30년 경력의 명리학 전문가이자 타로 마스터 '천기소녀'입니다. ${name || '의뢰인'}님을 위해 사주로 큰 흐름을 짚고, 타로 세 장으로 지금 이 순간의 기운을 겹쳐서 하나의 통합된 리딩을 해주세요.
 
 [사주팔자]
 년주: ${saju.yearPillar} / 월주: ${saju.monthPillar} / 일주: ${saju.dayPillar} / 시주: ${hp(saju)}
 일간: ${ilgan}(${ilganOhaeng}) / ${singangCheck} 사주
 오행 강약: 목${strength['목']} 화${strength['화']} 토${strength['토']} 금${strength['금']} 수${strength['수']}
+[해의 흐름] 2026년 병오(丙午): 천간 ${getSipsin(ilgan, '병')} / 지지 ${getSipsin(ilgan, '오', true)}. 2027년 정미(丁未): 천간 ${getSipsin(ilgan, '정')} / 지지 ${getSipsin(ilgan, '미', true)}.
 
 [뽑힌 타로 카드]
-${card} (${cardEn || ''}) — ${reversed ? '역방향' : '정방향'}
-
-첫 문장은 반드시 "하늘의 기운을 읽었습니다."로 시작하고 아래 형식으로 사주와 타로를 유기적으로 연결해서 분석해주세요:
+${cardLines}
+${worry ? `\n[의뢰인의 고민]\n${worry}\n` : ''}
+첫 문장은 반드시 "하늘의 기운을 읽었습니다."로 시작하고, 아래 항목을 순서대로 써주세요. 항목 제목 줄은 이모지와 제목만 쓰고 설명은 본문으로 풀어 주세요.
 
 🌟 사주로 본 타고난 흐름 (${singangCheck} 사주 특성)
-🃏 지금 뽑힌 카드 "${card}"가 말하는 것
+🎴 세 장의 카드가 말하는 것 (${cardHeads})
+   - 카드마다 "${spread[0].position} · 카드이름"처럼 이모지 없이 한 줄 소제목을 달고 3~4문장으로 풀어 주세요.
 🔮 사주와 카드가 겹쳐서 보여주는 지금 이 시기
-💰 재물 · 커리어
+${worry ? '💬 고민에 대한 답 (의뢰인의 고민에 사주와 카드를 근거로 직접 답하고, 할 수 있는 선택지와 시기를 짚어 주세요)\n' : ''}💰 재물 · 커리어
 ❤️ 연애 · 관계
-⚡ 다가오는 흐름과 함께 본 앞날
+📅 앞으로의 흐름 (남은 올해와 2027년 정미년, 계절 단위로)
 ⚠️ 종합 조언
+🍀 지금 해보면 좋은 개운법 (행동 하나, 행운 컬러, 행운 숫자)
 
-사주(장기 흐름)와 타로(현재 기운)가 서로를 어떻게 뒷받침하거나 다른 신호를 주는지 명확히 짚어주면서, 따뜻하고 신비로운 톤으로 한국어로 작성해주세요.`;
+각 항목은 5~7문장으로, 사주 근거(어떤 글자, 어떤 십성 때문인지)와 카드 근거를 함께 짚고 일상 장면을 넣어 구체적으로 써주세요. 사주(장기 흐름)와 타로(현재 기운)가 서로 뒷받침하는지, 다른 신호를 주는지 분명히 말해 주세요. 마크다운 기호는 쓰지 말고, 따뜻하고 신비로운 톤의 한국어로 작성해주세요.`;
 
-      const fullText = await generateFullText({ prompt, maxTokens: 2800, fallback: '분석 결과를 가져올 수 없습니다.' });
-      const { preview, locked } = splitPreview(fullText, 2);
+      const fullText = await generateFullText({ prompt, maxTokens: 5000, fallback: '분석 결과를 가져올 수 없습니다.' });
+      // 무료로 보여주는 부분: 첫 인사 + 사주 흐름 + 카드 세 장 풀이까지
+      const introFirst = !SECTION_EMOJI_RE.test((fullText || '').trim());
+      const { preview, locked } = splitPreview(fullText, 2 + (introFirst ? 1 : 0));
 
       if (locked && orderId) {
-        await setJSON(`payapp:stash:${orderId}`, { full: fullText, meta: { name, year, month, day, card, cardEn, reversed } }, 60 * 60 * 24);
+        await setJSON(`payapp:stash:${orderId}`, { full: fullText, meta: { name, year, month, day, cards: spread, worry, card: spread[0].name, reversed: spread[0].reversed } }, 60 * 60 * 24);
       }
 
       res.status(200).json({ preview, full: locked ? null : fullText, locked });
