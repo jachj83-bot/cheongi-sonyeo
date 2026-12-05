@@ -194,17 +194,17 @@ export default function Unse() {
               <div style={{ fontSize: '12px', fontWeight: 600, color: '#e0a05a', marginBottom: '6px' }}>{P.cat}</div>
               <h1 style={{ fontSize: '28px', fontWeight: 800, color: '#fff', letterSpacing: '-.8px', marginBottom: '6px' }}>{P.title}</h1>
               <p style={{ fontSize: '14px', color: 'rgba(237,233,242,.6)', marginBottom: '6px' }}>{P.sub}</p>
-              <div style={{ fontSize: '22px', fontWeight: 800, color: '#E8C87E', marginBottom: '22px' }}>₩{P.price.toLocaleString()}</div>
+              <div style={{ fontSize: '22px', fontWeight: 800, color: '#E8C87E', marginBottom: '22px' }}>{P.free ? '무료' : `₩${P.price.toLocaleString()}`}</div>
 
               <div style={{ background: '#141418', border: '1px solid rgba(232,200,126,.25)', borderRadius: '12px', padding: '18px', marginBottom: '26px' }}>
                 <div style={{ fontSize: '14px', fontWeight: 700, color: '#E8C87E', marginBottom: '4px' }}>풀이 구성 {P.sections.length}장</div>
-                <div style={{ fontSize: '12px', color: 'rgba(237,233,242,.5)', marginBottom: '12px' }}>앞의 {P.preview}장은 무료로 먼저 보여드려요</div>
+                <div style={{ fontSize: '12px', color: 'rgba(237,233,242,.5)', marginBottom: '12px' }}>{P.free ? '전체를 무료로 보여드려요' : `앞의 ${P.preview}장은 무료로 먼저 보여드려요`}</div>
                 <div style={{ display: 'grid', gap: '8px' }}>
                   {P.sections.map(([e, t, d], i) => (
                     <div key={t} style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', background: '#1b1b20', borderRadius: '8px', padding: '10px 12px' }}>
-                      <span style={{ fontSize: '12px', fontWeight: 700, color: i < P.preview ? '#E8C87E' : 'rgba(237,233,242,.4)', minWidth: '34px' }}>{i + 1}장</span>
+                      <span style={{ fontSize: '12px', fontWeight: 700, color: (P.free || i < P.preview) ? '#E8C87E' : 'rgba(237,233,242,.4)', minWidth: '34px' }}>{i + 1}장</span>
                       <div>
-                        <div style={{ fontSize: '14px', fontWeight: 700, color: '#fff' }}>{e} {t}{i < P.preview && <span style={{ fontSize: '11px', color: '#E8C87E', marginLeft: '6px' }}>무료</span>}</div>
+                        <div style={{ fontSize: '14px', fontWeight: 700, color: '#fff' }}>{e} {t}{(P.free || i < P.preview) && <span style={{ fontSize: '11px', color: '#E8C87E', marginLeft: '6px' }}>무료</span>}</div>
                         <div style={{ fontSize: '12px', color: 'rgba(237,233,242,.5)', marginTop: '2px' }}>{d.split('.')[0]}</div>
                       </div>
                     </div>
@@ -236,7 +236,7 @@ export default function Unse() {
               )}
 
               {error && <p style={{ color: '#ff8a7a', fontSize: '13px', margin: '6px 0 14px' }}>{error}</p>}
-              <button onClick={handleSubmit} style={{ ...S.gold, marginTop: '10px' }}>무료로 {P.preview}장 먼저 보기 →</button>
+              <button onClick={handleSubmit} style={{ ...S.gold, marginTop: '10px' }}>{P.free ? '무료로 바로 보기 →' : `무료로 ${P.preview}장 먼저 보기 →`}</button>
             </>
           )}
 
