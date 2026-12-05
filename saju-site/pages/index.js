@@ -457,7 +457,7 @@ export default function Home() {
                 ]},
                 { sec:'재물 · 개운', theme:'gold', items:[
                   {img:'vessel',badge:'재물',name:'타고난 재물 그릇',desc:'내 돈복은 몇 그릇? 돈이 모이는 길',price:'₩9,900',onClick:()=>router.push('/unse/vessel')},
-                  {img:'today',badge:'오늘의 일진',name:'오늘의 운세',desc:'오늘 하루, 조심할 것과 챙길 것',price:'₩1,000',onClick:()=>router.push('/unse/today')},
+                  {img:'today',badge:'오늘의 일진',name:'오늘의 운세',desc:'오늘 하루, 조심할 것과 챙길 것',price:'무료',onClick:()=>router.push('/unse/today')},
                   {img:'lucky',badge:'개운',name:'행운 컬러 · 숫자',desc:'내 사주에 부족한 기운 채우기',price:'₩1,000',onClick:()=>router.push('/unse/lucky')},
                   {img:'me',badge:'무료',name:'나의 운세',desc:'타고난 기질과 오행 에너지 분석',price:'무료',onClick:()=>goStart()},
                 ]},
