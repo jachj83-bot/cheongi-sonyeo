@@ -21,7 +21,7 @@ export default function CrossSell({ birth = {}, exclude = [], items = ['vessel',
       return { key: k, ...e, href: `${e.href}${sep}${qq.toString()}` };
     }
     const p = PRODUCTS[k];
-    return p && { key: k, title: p.title, sub: p.sub, img: p.img, price: p.price, href: `/unse/${k}?${q.toString()}&auto=1` };
+    return p && { key: k, title: p.title, sub: p.sub, img: p.img, price: p.price, free: !!p.free, href: `/unse/${k}?${q.toString()}&auto=1` };
   }).filter(Boolean);
 
   return (
@@ -35,7 +35,7 @@ export default function CrossSell({ birth = {}, exclude = [], items = ['vessel',
             <div style={{ padding: '10px 10px 12px', textAlign: 'center' }}>
               <div style={{ fontSize: '14px', fontWeight: 700, color: '#fff' }}>{it.title}</div>
               <div style={{ fontSize: '11px', color: 'rgba(237,233,242,.5)', margin: '3px 0 6px' }}>{it.sub}</div>
-              <div style={{ fontSize: '15px', fontWeight: 800, color: '#E8C87E' }}>₩{it.price.toLocaleString()}</div>
+              <div style={{ fontSize: '15px', fontWeight: 800, color: '#E8C87E' }}>{it.free ? '무료' : `₩${it.price.toLocaleString()}`}</div>
             </div>
           </a>
         ))}
