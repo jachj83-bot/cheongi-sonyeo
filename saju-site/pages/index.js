@@ -241,6 +241,9 @@ export default function Home() {
 
           .birth-card { background:rgba(12,12,15,.78); border:1px solid rgba(232,200,126,.28); border-radius:12px; padding:18px 18px 20px; max-width:420px; backdrop-filter:blur(8px); scroll-margin-top:80px; text-align:left; }
           .birth-card-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; font-family:'Noto Serif KR',serif; font-size:16px; font-weight:700; color:#E8C87E; }
+          .ask-strip { display:flex; justify-content:space-between; align-items:center; gap:8px; background:rgba(155,109,214,.14); border:1px solid rgba(196,154,232,.35); border-radius:8px; padding:8px 12px; font-size:12.5px; font-weight:700; color:#d9c2f2; }
+          .ask-strip span { font-size:11px; font-weight:400; color:rgba(237,233,242,.55); white-space:nowrap; }
+          @media (max-width: 480px) { .ask-strip span { display:none; } }
           .birth-card-badge { font-family:'Noto Sans KR',sans-serif; font-size:11px; font-weight:500; color:#0c0c0f; background:#E8C87E; border-radius:10px; padding:2px 9px; }
           .birth-card label { margin-bottom:6px !important; }
           .birth-card > div { margin-bottom:12px !important; }
@@ -334,6 +337,7 @@ export default function Home() {
                     <span>{savedBirth ? `${savedBirth.name || session?.user?.name || ''}님, 다시 오셨네요` : '내 사주 무료로 먼저 보기'}</span>
                     <span className="birth-card-badge">30초면 끝</span>
                   </div>
+                  <div className="ask-strip">고민 있으면 천기소녀가 1:1로 답해줘요<span>결과 화면에서 바로 질문</span></div>
                 <div style={{marginBottom:'20px'}}>
                   <label style={S.label}>이름</label>
                   <input type="text" placeholder="홍길동" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} style={S.input}/>
