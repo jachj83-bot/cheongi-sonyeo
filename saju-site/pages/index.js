@@ -465,7 +465,7 @@ export default function Home() {
                   {img:'tarot',badge:'무료',name:'오늘의 타로',desc:'지금 나에게 필요한 메시지 한 장',price:'무료',onClick:()=>router.push('/tarot?cat=daily')},
                   {img:'love',badge:'무료',name:'연애 타로',desc:'그 사람의 마음과 우리의 앞날',price:'무료',onClick:()=>router.push('/tarot?cat=love')},
                   {img:'wealth',badge:'무료',name:'재물 타로',desc:'지금 흐름과 다가올 재물운',price:'무료',onClick:()=>router.push('/tarot?cat=wealth')},
-                  {img:'tonghap',badge:'가장 정밀',name:'사주+타로 통합',desc:'사주로 흐름, 타로로 지금을 짚는 분석',price:'₩24,900',onClick:()=>router.push('/tonghap')},
+                  {img:'tonghap',badge:'가장 정밀',name:'사주+타로 통합',desc:'카드 3장과 내 고민까지 함께 보는 분석',price:'₩24,900',onClick:()=>router.push('/tonghap')},
                 ]},
               ].map(g=>(
                 <div key={g.sec} style={{marginBottom:'32px'}}>
