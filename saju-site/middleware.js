@@ -14,6 +14,8 @@ async function authSecret() {
 }
 
 export async function middleware(req) {
+  // 오늘의 운세는 무료라 로그인 없이 바로 본다
+  if (req.nextUrl.pathname === '/unse/today') return NextResponse.next();
   const hasProvider = !!(process.env.KAKAO_CLIENT_ID || (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET));
   if (!hasProvider) return NextResponse.next();
   const secret = await authSecret();
