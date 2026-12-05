@@ -51,7 +51,7 @@ const PRODUCTS = {
   },
   today: {
     title: '오늘의 운세', sub: '오늘 하루, 조심할 것과 챙길 것', img: 'today', price: 1000, cat: '오늘의 일진',
-    preview: 1, today: true,
+    preview: 1, today: true, free: true,
     sections: [
       ['☀️', '오늘 한 줄', '오늘 일진과 내 일간의 관계로 오늘을 한 문장으로'],
       ['💰', '돈', '오늘 써도 되는 것과 아낄 것'],
