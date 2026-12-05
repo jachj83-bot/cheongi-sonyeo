@@ -118,14 +118,34 @@ function systemContext() {
     + `특히 건강은 병명이나 질병을 예언하지 말고 컨디션 관리와 생활 습관 조언으로만 말하세요. 투자 수익이나 금액을 약속하지 말고, 상대방의 실제 마음이나 연락 여부를 사실처럼 말하지 마세요. 사고·이별·죽음처럼 겁을 주는 표현은 쓰지 마세요.`;
 }
 
+// Claude 모델 호출. 앞에서부터 차례로 시도하고, 실패하면 다음 모델로 넘어간다.
+// claude-sonnet-4-5는 2026년 11월 30일에 은퇴해서 더 이상 응답하지 않는다.
+// claude-sonnet-5-5는 기본으로 생각(thinking)을 먼저 해서 글자 수를 잡아먹으므로 between_tools로 끈다.
+const CLAUDE_MODELS = [
+  { model: 'claude-sonnet-5-5', extra: { thinking: { type: 'between_tools' } } },
+  { model: 'claude-sonnet-4-6', extra: {} },
+];
+async function callClaude(body) {
+  let last = null;
+  for (const m of CLAUDE_MODELS) {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ ...body, model: m.model, ...m.extra })
+    });
+    if (r.ok) return r;
+    let detail = '';
+    try { detail = (await r.text()).slice(0, 300); } catch {}
+    console.error(`[claude] ${m.model} 실패 ${r.status} ${detail}`);
+    last = r;
+  }
+  return last;
+}
+
 // AI 응답을 실시간 스트리밍으로 전송 (체감 속도 개선). extraHeader가 있으면
 // 사이드카 데이터(사주원국, 괘 등)를 헤더로 함께 실어 보낸다.
 async function streamAnthropic(res, { prompt, maxTokens = 2000, fallback = '분석 결과를 가져올 수 없습니다.', extraHeader }) {
-  const anthropicRes = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: 'claude-sonnet-4-5', max_tokens: maxTokens, stream: true, system: systemContext(), messages: [{ role: 'user', content: prompt }] })
-  });
+  const anthropicRes = await callClaude({ max_tokens: maxTokens, stream: true, system: systemContext(), messages: [{ role: 'user', content: prompt }] });
 
   if (!anthropicRes.ok || !anthropicRes.body) {
     const fallbackBody = { result: fallback };
@@ -166,11 +186,7 @@ async function streamAnthropic(res, { prompt, maxTokens = 2000, fallback = '분�
 // 만들어진 뒤에 잘라야 한다.
 async function generateFullText({ prompt, maxTokens = 2000, fallback = '분석 결과를 가져올 수 없습니다.' }) {
   try {
-    const anthropicRes = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: 'claude-sonnet-4-5', max_tokens: maxTokens, system: systemContext(), messages: [{ role: 'user', content: prompt }] })
-    });
+    const anthropicRes = await callClaude({ max_tokens: maxTokens, system: systemContext(), messages: [{ role: 'user', content: prompt }] });
     if (!anthropicRes.ok) return fallback;
     const data = await anthropicRes.json();
     const text = (data?.content || []).map(c => c.text || '').join('');
@@ -363,6 +379,11 @@ ${sec}
 각 항목은 ${P.price >= 5000 ? '4~6' : '2~3'}문장으로, 사주 근거(어떤 글자, 어떤 십성 때문인지)를 한 번씩 짚고, 일상 장면을 넣어 구체적으로 써주세요. 장점과 주의점을 6:4로, 따뜻하고 신비로운 톤의 한국어로 써주세요. 마크다운 기호는 쓰지 마세요.`;
 
       const fullText = await generateFullText({ prompt, maxTokens: P.price >= 5000 ? 2800 : 1400, fallback: '분석 결과를 가져올 수 없습니다.' });
+      // 무료 메뉴(오늘의 운세)는 잠그지 않고 전체를 바로 보여준다
+      if (P.free) {
+        res.status(200).json({ preview: fullText, full: fullText, locked: false });
+        return;
+      }
       // 첫 줄 "하늘의 기운을 읽었습니다." 같은 인사말은 항목 수에 세지 않는다
       const introFirst = !SECTION_EMOJI_RE.test((fullText || '').trim());
       const { preview, locked } = splitPreview(fullText, P.preview + (introFirst ? 1 : 0));
@@ -376,7 +397,7 @@ ${sec}
 
     // 신년운세 (2026 병오년 / 2027 정미년, 선택 가능)
     if (type === 'sinnyeon') {
-      const fy = SINNYEON_YEAR_INFO[forecastYear] ? forecastYear : '2026';
+      const fy = SINNYEON_YEAR_INFO[forecastYear] ? forecastYear : '2027';
       const yearInfo = SINNYEON_YEAR_INFO[fy];
       const hourNum = hour === '모름' ? 12 : getHourNumber(hour);
       const saju = sajuOf(year, month, day, hour, calendar);
@@ -643,11 +664,7 @@ ${singang} 사주 특성에 맞게, 장점과 단점을 6:4로 균형있게, 따
       hourUnknown: !saju.hourPillar
     };
 
-    const anthropicRes = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: 'claude-sonnet-4-5', max_tokens: 2200, stream: true, system: systemContext(), messages: [{ role: 'user', content: prompt }] })
-    });
+    const anthropicRes = await callClaude({ max_tokens: 2200, stream: true, system: systemContext(), messages: [{ role: 'user', content: prompt }] });
 
     if (!anthropicRes.ok || !anthropicRes.body) {
       return res.status(200).json({ result: '분석 결과를 가져올 수 없습니다.', sajuData: sajuDataPayload });
