@@ -145,7 +145,7 @@ export default function NewYearPopup({ delay = 3500, enabled = true, popup = tru
               </div>
 
               <div className="ny-actions">
-                <a href={LINK} className="ny-cta">2027 신년운세 미리 보기 · ₩9,900</a>
+                <a href={LINK} className="ny-cta">2027 신년운세 미리 보기 · ₩7,900</a>
                 <div className="ny-foot">
                   <button onClick={hideToday}>오늘 하루 보지 않기</button>
                   <button onClick={close}>닫기</button>
