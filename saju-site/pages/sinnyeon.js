@@ -32,7 +32,7 @@ function getLoadingMessages(year) {
   ];
 }
 
-const PRICE = 9900;
+const PRICES = { '2027': 7900, '2026': 4900 };
 
 function makeOrderId() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
@@ -161,7 +161,7 @@ export default function Sinnyeon() {
         body: JSON.stringify({
           orderId,
           goodname: `${forecastYear} 신년운세 전체보기`,
-          price: PRICE,
+          price: PRICES[forecastYear],
           recvphone: phoneDigits,
           returnPath: `/sinnyeon?orderId=${orderId}`,
         })
@@ -305,7 +305,7 @@ export default function Sinnyeon() {
                   />
                   {payError && <p style={{color:'#ff6b6b',fontSize:'12px',marginBottom:'10px'}}>{payError}</p>}
                   <button onClick={startPayment} disabled={paying} style={{width:'100%',background:'#8b2e00',color:'#E8C87E',padding:'16px',border:'1.5px solid #c4712a',borderRadius:'4px',fontSize:'15px',fontWeight:'700',cursor:paying?'default':'pointer',opacity:paying?0.6:1,fontFamily:'inherit'}}>
-                    {paying ? '결제창 여는 중...' : `₩${PRICE.toLocaleString()} 결제하고 전체 보기`}
+                    {paying ? '결제창 여는 중...' : `₩${PRICES[forecastYear].toLocaleString()} 결제하고 전체 보기`}
                   </button>
                 </div>
 
