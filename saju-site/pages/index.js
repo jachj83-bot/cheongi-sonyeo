@@ -337,7 +337,7 @@ export default function Home() {
                     <span>{savedBirth ? `${savedBirth.name || session?.user?.name || ''}님, 다시 오셨네요` : '내 사주 무료로 먼저 보기'}</span>
                     <span className="birth-card-badge">30초면 끝</span>
                   </div>
-                  <div className="ask-strip">고민 있으면 천기소녀가 1:1로 답해줘요<span>결과 화면에서 바로 질문</span></div>
+                  <div className="ask-strip">고민이 있다면 천기소녀한테 1:1로 물어봐<span>결과 화면에서 바로 질문</span></div>
                 <div style={{marginBottom:'20px'}}>
                   <label style={S.label}>이름</label>
                   <input type="text" placeholder="홍길동" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} style={S.input}/>
