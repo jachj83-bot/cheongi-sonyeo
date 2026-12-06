@@ -2,7 +2,7 @@
 // price는 서버가 결제 금액을 확인할 때도 쓰므로 여기서만 바꾼다. (페이앱 최소 결제 금액 1,000원)
 const PRODUCTS = {
   love: {
-    title: '연애 · 결혼운', sub: '내 평생 인연은 언제, 어떤 사람?', img: 'lovemarry', price: 9900, cat: '연애 · 결혼',
+    title: '연애 · 결혼운', sub: '내 평생 인연은 언제, 어떤 사람?', img: 'lovemarry', price: 7900, cat: '연애 · 결혼',
     preview: 2,
     sections: [
       ['💘', '타고난 연애 스타일', '사주로 본 연애할 때의 나, 끌리는 사람과 실제로 잘 맞는 사람의 차이'],
@@ -26,7 +26,7 @@ const PRODUCTS = {
     ],
   },
   vessel: {
-    title: '타고난 재물 그릇', sub: '내 돈복은 몇 그릇? 돈이 모이는 길', img: 'vessel', price: 9900, cat: '재물',
+    title: '타고난 재물 그릇', sub: '내 돈복은 몇 그릇? 돈이 모이는 길', img: 'vessel', price: 4900, cat: '재물',
     preview: 2,
     sections: [
       ['💰', '내 재물 그릇의 크기와 모양', '재성·식상·비겁으로 본 돈을 버는 방식과 그릇의 특징'],
