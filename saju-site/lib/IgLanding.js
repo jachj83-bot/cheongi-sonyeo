@@ -10,7 +10,7 @@ export const IG_SETS = {
     buttons: [
       { href: '/gunghap', tag: '무료', title: '궁합 점수 무료로 보기', sub: '방금 본 릴스처럼, 우리 둘은 몇 점일까?' },
       { href: '/tarot?cat=daily', tag: '무료', title: '오늘의 타로 1장 뽑기', sub: '지금 나에게 필요한 메시지 한 장' },
-      { href: '/sinnyeon?year=2027', tag: 'BEST · ₩9,900', title: '2027 신년운세', sub: '정미년 열두 달, 돈·사람·일이 들어오는 때' },
+      { href: '/sinnyeon?year=2027', tag: 'BEST · ₩7,900', title: '2027 신년운세', sub: '정미년 상·하반기, 돈·사람·일이 들어오는 때' },
     ],
   },
   gunghap: {
@@ -33,7 +33,7 @@ export const IG_SETS = {
     head: '방금 릴스에서 본 2027 운세, 여기 있어요',
     buttons: [
       { href: '/#start', tag: '무료', title: '내 사주 무료로 보기', sub: '타고난 기질과 대운, 30초면 끝' },
-      { href: '/sinnyeon?year=2027', tag: 'BEST · ₩9,900', title: '2027 신년운세', sub: '정미년 열두 달, 돈·사람·일이 들어오는 때' },
+      { href: '/sinnyeon?year=2027', tag: 'BEST · ₩7,900', title: '2027 신년운세', sub: '정미년 상·하반기, 돈·사람·일이 들어오는 때' },
       { href: '/tonghap', tag: '₩24,900', title: '사주 + 타로 통합', sub: '사주에 카드 3장과 내 고민까지 함께' },
     ],
   },
