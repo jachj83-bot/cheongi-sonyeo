@@ -188,7 +188,7 @@ export default function Tarot() {
                   {CATEGORIES.map(c => (
                     <button key={c.id} onClick={() => startReading(c)}
                       style={{padding:'10px 14px 10px 10px',background:category.id===c.id?'linear-gradient(180deg,#3d2370,#26164a)':'linear-gradient(180deg,#2c1a52,#1c1036)',border:`1.5px solid ${category.id===c.id?'#c49ae8':'rgba(196,154,232,0.35)'}`,borderRadius:'12px',boxShadow:'0 6px 18px rgba(0,0,0,0.4)',color:category.id===c.id?'#e8c97a':'#d8c4f0',cursor:'pointer',textAlign:'left',display:'flex',alignItems:'center',justifyContent:'space-between',gap:'12px'}}>
-                      <img src={`/svc/${c.img}.webp`} alt="" width="84" height="63" style={{width:'84px',height:'63px',objectFit:'cover',borderRadius:'8px',flexShrink:0,border:'1px solid rgba(196,154,232,0.3)'}} />
+                      <img src={`/svc3/p_${c.img}.webp`} alt="" width="84" height="84" style={{width:'84px',height:'84px',objectFit:'cover',objectPosition:'center 28%',borderRadius:'8px',flexShrink:0,border:'1px solid rgba(196,154,232,0.3)'}} />
                       <div style={{flex:1,minWidth:0}}>
                         <div style={{fontSize:'14px',fontWeight:category.id===c.id?'700':'400',marginBottom:'3px'}}>{c.label}</div>
                         <div style={{fontSize:'11px',color:category.id===c.id?'rgba(232,200,126,0.75)':'rgba(216,196,240,0.6)'}}>{c.desc}</div>
