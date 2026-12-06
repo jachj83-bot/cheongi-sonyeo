@@ -441,7 +441,7 @@ export default function Home() {
                 {t:'궁합 점수',s:'무료',href:'/gunghap'},
                 {t:'연애 타로',s:'무료',href:'/tarot?cat=love'},
                 {t:'재물 타로',s:'무료',href:'/tarot?cat=wealth'},
-                {t:'2027 신년운세',s:'₩9,900',href:'/sinnyeon?year=2027'},
+                {t:'2027 신년운세',s:'₩7,900',href:'/sinnyeon?year=2027'},
               ].map(b=>(
                 <a key={b.t} href={b.href} className="free-chip"><span>{b.t}</span><em>{b.s}</em></a>
               ))}
@@ -456,19 +456,19 @@ export default function Home() {
               </div>
               {[
                 { sec:'2027 · 이번 달', theme:'gold', items:[
-                  {img:'y2027',badge:'2027 신년',meta:'8가지 풀이',best:true,name:'2027 신년운세',desc:'정미년 상·하반기, 돈·사람·일이 들어오는 때',price:'₩9,900',onClick:()=>router.push('/sinnyeon?year=2027')},
+                  {img:'y2027',badge:'2027 신년',meta:'8가지 풀이',best:true,name:'2027 신년운세',desc:'정미년 상·하반기, 돈·사람·일이 들어오는 때',price:'₩7,900',onClick:()=>router.push('/sinnyeon?year=2027')},
                   {img:'month',badge:'NEW · 이번 달',name:'이번 달 나의 운세는?',desc:`${mon ? `${mon}월` : '이번 달'} 한 달, 돈·연애·일 흐름과 조심할 날까지`,price:'₩1,900',onClick:()=>router.push('/wolun')},
-                  {img:'y2026',badge:'2026 병오년',meta:'8가지 풀이',name:'올해 운세',desc:'남은 한 달, 올해 흐름 마무리',price:'₩9,900',onClick:()=>router.push('/sinnyeon?year=2026')},
-                  {img:'tojeong',badge:'전통 방식',name:'토정비결',desc:'괘를 뽑아 계절별 신수를 풀이',price:'₩9,900',onClick:()=>router.push('/tojeong')},
+                  {img:'y2026',badge:'2026 병오년',meta:'8가지 풀이',name:'올해 운세',desc:'남은 한 달, 올해 흐름 마무리',price:'₩4,900',onClick:()=>router.push('/sinnyeon?year=2026')},
+                  {img:'tojeong',badge:'전통 방식',name:'토정비결',desc:'괘를 뽑아 계절별 신수를 풀이',price:'₩7,900',onClick:()=>router.push('/tojeong')},
                 ]},
                 { sec:'연애 · 인연', theme:'violet', items:[
-                  {img:'lovemarry',badge:'연애 · 결혼',meta:'6가지 풀이',name:'연애 · 결혼운',desc:'내 평생 인연은 언제, 어떤 사람?',price:'₩9,900',onClick:()=>router.push('/unse/love')},
+                  {img:'lovemarry',badge:'연애 · 결혼',meta:'6가지 풀이',name:'연애 · 결혼운',desc:'내 평생 인연은 언제, 어떤 사람?',price:'₩7,900',onClick:()=>router.push('/unse/love')},
                   {img:'reunion',badge:'재회',meta:'6가지 풀이',name:'재회운',desc:'헤어진 그 사람, 다시 올까?',price:'₩9,900',onClick:()=>router.push('/unse/reunion')},
                   {img:'pair',badge:'2인 정밀',meta:'6가지 풀이',name:'2인 정밀 궁합',desc:'궁합 점수 너머, 둘의 속궁합과 앞날',price:'₩9,900',onClick:()=>router.push('/unse/pair')},
                   {img:'match',badge:'무료',name:'궁합 점수',desc:'연인·배우자·친구 궁합 점수 공개',price:'무료',onClick:()=>router.push('/gunghap')},
                 ]},
                 { sec:'재물 · 개운', theme:'gold', items:[
-                  {img:'vessel',badge:'재물',meta:'6가지 풀이',name:'타고난 재물 그릇',desc:'내 돈복은 몇 그릇? 돈이 모이는 길',price:'₩9,900',onClick:()=>router.push('/unse/vessel')},
+                  {img:'vessel',badge:'재물',meta:'6가지 풀이',name:'타고난 재물 그릇',desc:'내 돈복은 몇 그릇? 돈이 모이는 길',price:'₩4,900',onClick:()=>router.push('/unse/vessel')},
                   {img:'today',badge:'오늘의 일진',meta:'6가지 풀이',name:'오늘의 운세',desc:'오늘 하루, 조심할 것과 챙길 것',price:'무료',onClick:()=>router.push('/unse/today')},
                   {img:'lucky',badge:'개운',meta:'6가지 풀이',name:'행운 컬러 · 숫자',desc:'내 사주에 부족한 기운 채우기',price:'₩1,000',onClick:()=>router.push('/unse/lucky')},
                   {img:'me',badge:'무료',name:'나의 운세',desc:'타고난 기질과 오행 에너지 분석',price:'무료',onClick:()=>goStart()},
