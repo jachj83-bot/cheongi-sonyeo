@@ -65,7 +65,7 @@ export default function My() {
         {status === 'loading' && <p className="my-dim">불러오는 중...</p>}
         {status === 'unauthenticated' && (
           <div className="my-card">
-            <img src="/svc3/p_me.webp" alt="" width="600" height="800" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', objectPosition: 'center 28%', borderRadius: 10, marginBottom: 14, display: 'block' }} />
+            <img src="/svc3/p_me.webp" alt="" width="600" height="800" style={{ width: '100%', height: 'auto', aspectRatio: '4 / 3', objectFit: 'cover', objectPosition: 'center 28%', borderRadius: 10, marginBottom: 14, display: 'block' }} />
             <div className="my-hello" style={{ marginBottom: 6 }}>내 풀이 보관함</div>
             <p className="my-dim" style={{ marginBottom: 12 }}>로그인하면 지금까지 본 사주와 운세를 언제든 다시 꺼내 볼 수 있어요.</p>
             <a className="my-btn" href="/login?callbackUrl=%2Fmy">로그인하고 보관함 열기</a>
