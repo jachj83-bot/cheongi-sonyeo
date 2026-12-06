@@ -85,7 +85,7 @@ export default function IgLanding({ topic }) {
           </div>
 
           <a href={withUtm('/#start', query)} style={{ display: 'block', marginTop: '18px', textDecoration: 'none', background: 'rgba(155,109,214,.12)', border: '1px solid rgba(196,154,232,.35)', borderRadius: '12px', padding: '14px 16px' }}>
-            <span style={{ display: 'block', fontSize: '14px', fontWeight: 700, color: '#d9c2f2' }}>고민 있으면 천기소녀가 1:1로 답해줘요</span>
+            <span style={{ display: 'block', fontSize: '14px', fontWeight: 700, color: '#d9c2f2' }}>고민이 있다면 천기소녀한테 1:1로 물어봐</span>
             <span style={{ display: 'block', fontSize: '12px', color: 'rgba(237,233,242,.5)', marginTop: '3px' }}>내 사주 무료로 보고, 결과 화면에서 바로 물어보기 →</span>
           </a>
 
