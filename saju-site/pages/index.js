@@ -182,16 +182,24 @@ export default function Home() {
           .svc-card.svc-violet { background:#17171b; border-color:rgba(255,255,255,.07); }
           .svc-card:hover { transform: translateY(-3px); border-color: rgba(232,200,126,.45); }
           .svc-card.best { border-color: rgba(232,200,126,.7); }
-          .svc-img { position:relative; aspect-ratio:4/3; overflow:hidden; background:#120f2a; }
-          .svc-img img { width:100%; height:100%; object-fit:cover; display:block; transition: transform .4s ease; filter: saturate(.82) brightness(.92); }
+          .svc-img { position:relative; aspect-ratio:3/4; overflow:hidden; background:#120f2a; }
+          .svc-img img { width:100%; height:100%; object-fit:cover; display:block; transition: transform .4s ease; }
           .svc-card:hover .svc-img img { transform: scale(1.05); }
           .svc-badge { display:none; }
-          .svc-cat { font-size:11px; font-weight:600; color:#e0a05a; margin-bottom:4px; }
+          .svc-card.best .svc-badge { display:block; position:absolute; top:8px; left:8px; background:#E8C87E; color:#0c0c0f; font-size:11px; font-weight:800; letter-spacing:.5px; padding:3px 8px; border-radius:6px; }
+          .ny-plan { margin-top:14px; border:1px solid rgba(232,200,126,.35); border-radius:12px; background:#141418; padding:16px 14px; }
+          .ny-plan-t { text-align:center; font-size:15px; font-weight:800; color:#E8C87E; }
+          .ny-plan-s { text-align:center; font-size:12px; color:rgba(237,233,242,.5); margin:4px 0 12px; }
+          .ny-plan-g { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+          @media (min-width:900px) { .ny-plan-g { grid-template-columns:repeat(4,1fr); } }
+          .ny-plan-g div { background:#1d1d22; border-radius:8px; padding:9px 10px; font-size:12.5px; font-weight:700; color:#fff; line-height:1.4; }
+          .ny-plan-g span { display:block; font-size:11px; font-weight:500; color:rgba(237,233,242,.5); margin-top:2px; }
+          .svc-cat { font-size:12px; font-weight:700; color:#f0913f; margin-bottom:5px; }
           .svc-body { padding:12px 13px 14px; display:flex; flex-direction:column; flex:1; text-align:center; }
-          .svc-name { font-size:15px; font-weight:700; color:#fff; margin-bottom:4px; letter-spacing:-.2px; }
+          .svc-name { font-size:16px; font-weight:800; color:#fff; margin-bottom:5px; letter-spacing:-.3px; line-height:1.35; }
           .svc-desc { font-size:12px; color:rgba(237,233,242,.55); line-height:1.5; margin-bottom:10px; flex:1; }
           .svc-foot { display:flex; align-items:center; justify-content:center; gap:6px; }
-          .svc-price { font-size:17px; font-weight:800; color:#E8C87E; }
+          .svc-price { font-size:19px; font-weight:800; color:#E8C87E; }
           .svc-price.free { font-size:15px; color:#E8C87E; }
           .svc-go { display:none; }
           .svc-card:active { transform: scale(.98); }
@@ -448,41 +456,41 @@ export default function Home() {
               </div>
               {[
                 { sec:'2027 · 이번 달', theme:'gold', items:[
-                  {img:'y2027',badge:'BEST · 2027',name:'2027 신년운세',desc:'정미년 열두 달, 돈·사람·일이 들어오는 때',price:'₩9,900',onClick:()=>router.push('/sinnyeon?year=2027')},
+                  {img:'y2027',badge:'2027 신년',meta:'8가지 풀이',best:true,name:'2027 신년운세',desc:'정미년 상·하반기, 돈·사람·일이 들어오는 때',price:'₩9,900',onClick:()=>router.push('/sinnyeon?year=2027')},
                   {img:'month',badge:'NEW · 이번 달',name:'이번 달 나의 운세는?',desc:`${mon ? `${mon}월` : '이번 달'} 한 달, 돈·연애·일 흐름과 조심할 날까지`,price:'₩1,900',onClick:()=>router.push('/wolun')},
-                  {img:'y2026',badge:'2026 병오년',name:'올해 운세',desc:'남은 한 달, 올해 흐름 마무리',price:'₩9,900',onClick:()=>router.push('/sinnyeon?year=2026')},
+                  {img:'y2026',badge:'2026 병오년',meta:'8가지 풀이',name:'올해 운세',desc:'남은 한 달, 올해 흐름 마무리',price:'₩9,900',onClick:()=>router.push('/sinnyeon?year=2026')},
                   {img:'tojeong',badge:'전통 방식',name:'토정비결',desc:'괘를 뽑아 계절별 신수를 풀이',price:'₩9,900',onClick:()=>router.push('/tojeong')},
                 ]},
                 { sec:'연애 · 인연', theme:'violet', items:[
-                  {img:'lovemarry',badge:'연애 · 결혼',name:'연애 · 결혼운',desc:'내 평생 인연은 언제, 어떤 사람?',price:'₩9,900',onClick:()=>router.push('/unse/love')},
-                  {img:'reunion',badge:'재회',name:'재회운',desc:'헤어진 그 사람, 다시 올까?',price:'₩9,900',onClick:()=>router.push('/unse/reunion')},
-                  {img:'pair',badge:'2인 정밀',name:'2인 정밀 궁합',desc:'궁합 점수 너머, 둘의 속궁합과 앞날',price:'₩9,900',onClick:()=>router.push('/unse/pair')},
+                  {img:'lovemarry',badge:'연애 · 결혼',meta:'6가지 풀이',name:'연애 · 결혼운',desc:'내 평생 인연은 언제, 어떤 사람?',price:'₩9,900',onClick:()=>router.push('/unse/love')},
+                  {img:'reunion',badge:'재회',meta:'6가지 풀이',name:'재회운',desc:'헤어진 그 사람, 다시 올까?',price:'₩9,900',onClick:()=>router.push('/unse/reunion')},
+                  {img:'pair',badge:'2인 정밀',meta:'6가지 풀이',name:'2인 정밀 궁합',desc:'궁합 점수 너머, 둘의 속궁합과 앞날',price:'₩9,900',onClick:()=>router.push('/unse/pair')},
                   {img:'match',badge:'무료',name:'궁합 점수',desc:'연인·배우자·친구 궁합 점수 공개',price:'무료',onClick:()=>router.push('/gunghap')},
                 ]},
                 { sec:'재물 · 개운', theme:'gold', items:[
-                  {img:'vessel',badge:'재물',name:'타고난 재물 그릇',desc:'내 돈복은 몇 그릇? 돈이 모이는 길',price:'₩9,900',onClick:()=>router.push('/unse/vessel')},
-                  {img:'today',badge:'오늘의 일진',name:'오늘의 운세',desc:'오늘 하루, 조심할 것과 챙길 것',price:'무료',onClick:()=>router.push('/unse/today')},
-                  {img:'lucky',badge:'개운',name:'행운 컬러 · 숫자',desc:'내 사주에 부족한 기운 채우기',price:'₩1,000',onClick:()=>router.push('/unse/lucky')},
+                  {img:'vessel',badge:'재물',meta:'6가지 풀이',name:'타고난 재물 그릇',desc:'내 돈복은 몇 그릇? 돈이 모이는 길',price:'₩9,900',onClick:()=>router.push('/unse/vessel')},
+                  {img:'today',badge:'오늘의 일진',meta:'6가지 풀이',name:'오늘의 운세',desc:'오늘 하루, 조심할 것과 챙길 것',price:'무료',onClick:()=>router.push('/unse/today')},
+                  {img:'lucky',badge:'개운',meta:'6가지 풀이',name:'행운 컬러 · 숫자',desc:'내 사주에 부족한 기운 채우기',price:'₩1,000',onClick:()=>router.push('/unse/lucky')},
                   {img:'me',badge:'무료',name:'나의 운세',desc:'타고난 기질과 오행 에너지 분석',price:'무료',onClick:()=>goStart()},
                 ]},
                 { sec:'타로', theme:'violet', items:[
                   {img:'tarot',badge:'무료',name:'오늘의 타로',desc:'지금 나에게 필요한 메시지 한 장',price:'무료',onClick:()=>router.push('/tarot?cat=daily')},
                   {img:'love',badge:'무료',name:'연애 타로',desc:'그 사람의 마음과 우리의 앞날',price:'무료',onClick:()=>router.push('/tarot?cat=love')},
                   {img:'wealth',badge:'무료',name:'재물 타로',desc:'지금 흐름과 다가올 재물운',price:'무료',onClick:()=>router.push('/tarot?cat=wealth')},
-                  {img:'tonghap',badge:'가장 정밀',name:'사주+타로 통합',desc:'카드 3장과 내 고민까지 함께 보는 분석',price:'₩24,900',onClick:()=>router.push('/tonghap')},
+                  {img:'tonghap',badge:'가장 정밀',meta:'카드 3장 + 사주',name:'사주+타로 통합',desc:'카드 3장과 내 고민까지 함께 보는 분석',price:'₩24,900',onClick:()=>router.push('/tonghap')},
                 ]},
               ].map(g=>(
                 <div key={g.sec} style={{marginBottom:'32px'}}>
                   <div className={`svc-sec svc-${g.theme}`}>{g.sec}</div>
                   <div className="svc-grid">
                     {g.items.map((p,i)=>(
-                      <div key={p.name} onClick={p.soon ? undefined : p.onClick} className={`reveal svc-card svc-${g.theme}${p.soon ? ' svc-soon' : ''}${p.badge.startsWith('BEST') ? ' best' : ''}`} style={{'--d':`${(i%2)*120}ms`}}>
+                      <div key={p.name} onClick={p.soon ? undefined : p.onClick} className={`reveal svc-card svc-${g.theme}${p.soon ? ' svc-soon' : ''}${p.best ? ' best' : ''}`} style={{'--d':`${(i%2)*120}ms`}}>
                         <div className="svc-img">
-                          <img src={`/svc3/${p.img}.webp`} alt={p.name} loading="lazy" decoding="async" width="640" height="482" />
-                          <span className="svc-badge">{p.badge}</span>
+                          <img src={`/svc3/p_${p.img}.webp`} alt={p.name} loading="lazy" decoding="async" width="600" height="800" />
+                          <span className="svc-badge">BEST</span>
                         </div>
                         <div className="svc-body">
-                          <div className="svc-cat">{p.badge}</div>
+                          <div className="svc-cat">{p.badge}{p.meta ? ` · ${p.meta}` : ''}</div>
                           <div className="svc-name">{p.name}</div>
                           <div className="svc-desc">{p.desc}</div>
                           {p.soon ? <div className="svc-foot"><span className="svc-price soon">곧 열려요</span></div> : <div className="svc-foot"><span className={`svc-price${p.price==='무료' ? ' free' : ''}`}>{p.price}</span><span className="svc-go">보러가기 →</span></div>}
@@ -490,6 +498,17 @@ export default function Home() {
                       </div>
                     ))}
                   </div>
+                  {g.sec.startsWith('2027') && (
+                    <div className="reveal ny-plan">
+                      <div className="ny-plan-t">2027 신년운세 · 8가지 풀이 구성</div>
+                      <div className="ny-plan-s">내 사주와 정미년의 기운을 맞춰 한 해를 미리 봐요</div>
+                      <div className="ny-plan-g">
+                        {[['정미년 총운','한 해의 큰 흐름'],['상반기 흐름','1~6월'],['하반기 흐름','7~12월'],['재물운','돈이 들어오고 새는 때'],['애정 · 인간관계','인연과 사람 운'],['건강 · 컨디션','올해 챙길 몸 관리'],['행운 포인트','색 · 방향 · 아이템'],['조심할 시기','언제, 왜 조심할지']].map(([a,b])=>(
+                          <div key={a}>{a}<span>{b}</span></div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
