@@ -3,7 +3,7 @@
 import { PRODUCTS } from './products';
 
 const EXTRA = {
-  sinnyeon: { title: '2027 신년운세', sub: '정미년 열두 달 흐름', img: 'y2027', price: 9900, href: '/sinnyeon?year=2027' },
+  sinnyeon: { title: '2027 신년운세', sub: '정미년 상·하반기 흐름', img: 'y2027', price: 9900, href: '/sinnyeon?year=2027' },
   wolun: { title: '이번 달 나의 운세', sub: '좋은 날·조심할 날까지', img: 'month', price: 1900, href: '/wolun' },
 };
 
@@ -31,7 +31,7 @@ export default function CrossSell({ birth = {}, exclude = [], items = ['vessel',
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: '10px' }}>
         {list.map(it => (
           <a key={it.key} href={it.href} style={{ display: 'block', textDecoration: 'none', background: '#17171b', border: '1px solid rgba(255,255,255,.08)', borderRadius: '10px', overflow: 'hidden' }}>
-            <img src={`/svc3/${it.img}.webp`} alt={it.title} loading="lazy" style={{ width: '100%', aspectRatio: '4/3', objectFit: 'cover', display: 'block', filter: 'saturate(.85) brightness(.92)' }} />
+            <img src={`/svc3/p_${it.img}.webp`} alt={it.title} loading="lazy" style={{ width: '100%', aspectRatio: '1/1', objectFit: 'cover', objectPosition: 'center 28%', display: 'block' }} />
             <div style={{ padding: '10px 10px 12px', textAlign: 'center' }}>
               <div style={{ fontSize: '14px', fontWeight: 700, color: '#fff' }}>{it.title}</div>
               <div style={{ fontSize: '11px', color: 'rgba(237,233,242,.5)', margin: '3px 0 6px' }}>{it.sub}</div>
