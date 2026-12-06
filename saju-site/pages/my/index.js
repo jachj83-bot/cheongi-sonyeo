@@ -65,9 +65,10 @@ export default function My() {
         {status === 'loading' && <p className="my-dim">불러오는 중...</p>}
         {status === 'unauthenticated' && (
           <div className="my-card">
-            <img src="/svc/me.webp" alt="" width="640" height="482" style={{ width: '100%', aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: 10, marginBottom: 14, display: 'block' }} />
-            <p className="my-dim" style={{ marginBottom: 12 }}>로그인하면 내가 본 풀이가 여기에 계속 남아요.</p>
-            <a className="my-btn" href="/login?callbackUrl=%2Fmy">로그인하기</a>
+            <img src="/svc3/p_me.webp" alt="" width="600" height="800" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', objectPosition: 'center 28%', borderRadius: 10, marginBottom: 14, display: 'block' }} />
+            <div className="my-hello" style={{ marginBottom: 6 }}>내 풀이 보관함</div>
+            <p className="my-dim" style={{ marginBottom: 12 }}>로그인하면 지금까지 본 사주와 운세를 언제든 다시 꺼내 볼 수 있어요.</p>
+            <a className="my-btn" href="/login?callbackUrl=%2Fmy">로그인하고 보관함 열기</a>
           </div>
         )}
 
@@ -87,7 +88,7 @@ export default function My() {
                 </>
               ) : (
                 <>
-                  <p className="my-dim" style={{ marginBottom: 12 }}>처음 사주를 보면 생년월일이 저장돼서 다음부터는 입력 없이 바로 볼 수 있어요.</p>
+                  <p className="my-dim" style={{ marginBottom: 12 }}>사주를 한 번 보면 생년월일이 저장돼서, 다음부터는 입력 없이 바로 볼 수 있어요.</p>
                   <a className="my-btn" href="/#start">무료로 내 사주 보기</a>
                 </>
               )}
@@ -95,7 +96,7 @@ export default function My() {
 
             <div className="my-h">보관함</div>
             {items === null && <p className="my-dim">불러오는 중...</p>}
-            {items && items.length === 0 && <p className="my-dim">아직 저장된 풀이가 없어요. 사주나 운세를 보면 여기에 자동으로 남아요.</p>}
+            {items && items.length === 0 && <p className="my-dim">아직 저장된 풀이가 없어요. 사주나 운세를 보면 여기에 차곡차곡 모여요.</p>}
             {items && items.map(it => {
               const t = it.gan && DAY_TYPES[it.gan];
               return (
