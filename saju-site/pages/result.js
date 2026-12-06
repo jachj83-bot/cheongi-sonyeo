@@ -909,7 +909,7 @@ export default function Result() {
                 <p style={{color:'#7a7a85',fontSize:'13px',marginBottom:'20px'}}>지금 본 건 일주 성격 분석이에요 · 더 자세한 이야기는 아래에서</p>
                 <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
                   <button onClick={()=>router.push('/sinnyeon?year=2027')} style={{background:'#3a3020',color:'#e8c97a',padding:'14px 24px',border:'1.5px solid #b8975a',borderRadius:'4px',fontSize:'14px',fontWeight:'700',cursor:'pointer',fontFamily:'inherit'}}>
-                    2027 정미년 신년운세 보기 · ₩9,900
+                    2027 정미년 신년운세 보기 · ₩7,900
                   </button>
                   <button onClick={()=>router.push('/tonghap')} style={{background:'transparent',color:'#c49ae8',padding:'14px 24px',border:'1px solid #3d1560',borderRadius:'4px',fontSize:'14px',cursor:'pointer'}}>
                     사주+타로 통합분석 · ₩24,900
