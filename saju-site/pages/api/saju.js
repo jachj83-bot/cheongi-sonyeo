@@ -376,9 +376,9 @@ ${extra.join('\n')}
 
 ${sec}
 
-각 항목은 ${P.price >= 5000 ? '4~6' : '2~3'}문장으로, 사주 근거(어떤 글자, 어떤 십성 때문인지)를 한 번씩 짚고, 일상 장면을 넣어 구체적으로 써주세요. 장점과 주의점을 6:4로, 따뜻하고 신비로운 톤의 한국어로 써주세요. 마크다운 기호는 쓰지 마세요.`;
+각 항목은 ${(P.long || P.price >= 5000) ? '4~6' : '2~3'}문장으로, 사주 근거(어떤 글자, 어떤 십성 때문인지)를 한 번씩 짚고, 일상 장면을 넣어 구체적으로 써주세요. 장점과 주의점을 6:4로, 따뜻하고 신비로운 톤의 한국어로 써주세요. 마크다운 기호는 쓰지 마세요.`;
 
-      const fullText = await generateFullText({ prompt, maxTokens: P.price >= 5000 ? 2800 : 1400, fallback: '분석 결과를 가져올 수 없습니다.' });
+      const fullText = await generateFullText({ prompt, maxTokens: (P.long || P.price >= 5000) ? 2800 : 1400, fallback: '분석 결과를 가져올 수 없습니다.' });
       // 무료 메뉴(오늘의 운세)는 잠그지 않고 전체를 바로 보여준다
       if (P.free) {
         res.status(200).json({ preview: fullText, full: fullText, locked: false });
