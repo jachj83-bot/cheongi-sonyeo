@@ -6,8 +6,10 @@ import { useEffect, useRef, useState } from 'react';
 
 const DUST = Array.from({ length: 12 }, (_, i) => ({ l: (i * 29 + 7) % 100, t: (i * 53 + 11) % 100, d: (i * 0.7) % 5 }));
 
-function Media({ video, poster, alt = '', loop = true }) {
+function Media({ video, poster, alt = '', loop = true, then }) {
   const ref = useRef(null);
+  const ref2 = useRef(null);
+  const [phase, setPhase] = useState(0); // 0 = 한 번 재생, 1 = 이어지는 반복 영상
   useEffect(() => {
     const v = ref.current; if (!v) return;
     if (loop) { v.play().catch(() => {}); return; }
@@ -19,8 +21,19 @@ function Media({ video, poster, alt = '', loop = true }) {
     }, 80);
     return () => { clearTimeout(t); window.removeEventListener('ck-open-done', start); };
   }, [video, loop]);
-  if (video) return <video ref={ref} className="cm-media" src={video} poster={poster} autoPlay={loop} muted loop={loop} playsInline preload="auto" />;
-  return <img className="cm-media cm-kb" src={poster} alt={alt} />;
+  // 한 번 재생이 끝나면 같은 장면에서 시작하는 반복 영상(then)으로 자연스럽게 넘어간다
+  const onEnded = () => {
+    const v2 = ref2.current; if (!then || !v2) return;
+    v2.currentTime = 0;
+    v2.play().then(() => setPhase(1)).catch(() => {});
+  };
+  if (!video) return <img className="cm-media cm-kb" src={poster} alt={alt} />;
+  return (
+    <>
+      {then && <video ref={ref2} className="cm-media" src={then} muted loop playsInline preload="auto" style={{ opacity: phase ? 1 : 0 }} />}
+      <video ref={ref} className="cm-media" src={video} poster={poster} autoPlay={loop} muted loop={loop} playsInline preload="auto" onEnded={onEnded} style={{ opacity: phase ? 0 : 1 }} />
+    </>
+  );
 }
 
 function Sparkles() {
@@ -69,11 +82,11 @@ export function OpeningIntro({ video, poster, title = '천기소녀', line = '�
 
 // 화면 가득 천기소녀가 움직이는 첫 화면
 // loop={false}: 영상을 한 번만 재생하고 마지막 장면에서 멈춘다
-export function CinemaHero({ video, poster, kicker, lines = [], sub, cta, onCta, loop = true }) {
+export function CinemaHero({ video, poster, kicker, lines = [], sub, cta, onCta, loop = true, then }) {
   return (
     <section className="cm-hero">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
-      <Media video={video} poster={poster} alt="천기소녀" loop={loop} />
+      <Media video={video} poster={poster} alt="천기소녀" loop={loop} then={then} />
       <span className="cm-top" /><span className="cm-bottom" />
       <Sparkles />
       <div className="cm-copy">
@@ -118,6 +131,7 @@ export function StoryIntro({ video, poster, kicker, lines = [], cta, scenes = []
 }
 
 const CSS = `
+:root{color-scheme:dark}
 .cm-hero,.cm-story,.cm-open{position:relative;overflow:hidden;background:#0d0b22;color:#fff;font-family:'Noto Sans KR',sans-serif;word-break:keep-all}
 .cm-hero{height:100svh;min-height:600px;max-height:920px}
 .cm-story{height:calc(100svh - 57px);min-height:560px;cursor:pointer}
@@ -137,9 +151,10 @@ const CSS = `
 @keyframes cmTw{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1)}}
 .cm-copy{position:absolute;left:0;right:0;bottom:32px;padding:0 22px;text-align:center;max-width:560px;margin:0 auto}
 .cm-kicker{display:inline-block;font-size:11px;letter-spacing:.16em;color:#f2cf6b;border:1px solid #f2cf6b66;border-radius:14px;padding:4px 12px;background:#0d0b2299;opacity:0;animation:cmUp .8s ease .3s forwards}
-.cm-h1{margin-top:12px;font-size:31px;line-height:1.36;font-weight:800;text-shadow:0 2px 16px #000d}
+.cm-h1{margin-top:12px;font-size:clamp(22px,7.4vw,31px);word-break:keep-all;line-height:1.36;font-weight:800;text-shadow:0 2px 16px #000d}
 .cm-h1 span{display:block;opacity:0;animation:cmUp .9s ease forwards}
-.cm-h1 em{font-style:normal;background:linear-gradient(90deg,#f2cf6b,#fff3c4,#f2cf6b);background-size:200%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:cmShine 3s linear infinite}
+/* 글자 그라데이션(background-clip)은 일부 휴대폰 다크 모드에서 글자가 사라져서 단색 금빛 + 빛번짐으로 */
+.cm-h1 em{font-style:normal;color:#F2CF6B;text-shadow:0 0 18px rgba(242,207,107,.45),0 2px 12px rgba(0,0,0,.85)}
 @keyframes cmShine{to{background-position:200% 0}}
 @keyframes cmUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .cm-sub{margin-top:10px;font-size:14px;color:#ede9f2cc;opacity:0;animation:cmUp .8s ease 1.4s forwards}

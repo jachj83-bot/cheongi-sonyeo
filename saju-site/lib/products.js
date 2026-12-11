@@ -1,8 +1,9 @@
 // 새 유료 메뉴 6종 설정 — 화면(pages/unse/[kind].js)과 서버(pages/api/saju.js)가 같이 쓴다.
 // price는 서버가 결제 금액을 확인할 때도 쓰므로 여기서만 바꾼다. (페이앱 최소 결제 금액 1,000원)
+// long: 가격을 내려도 풀이 분량은 예전(항목당 4~6문장)대로 길게 쓴다
 const PRODUCTS = {
   love: {
-    title: '연애 · 결혼운', sub: '내 평생 인연은 언제, 어떤 사람?', img: 'lovemarry', price: 7900, cat: '연애 · 결혼',
+    title: '연애 · 결혼운', sub: '내 평생 인연은 언제, 어떤 사람?', img: 'lovemarry', price: 3900, long: true, cat: '연애 · 결혼',
     preview: 2,
     sections: [
       ['💘', '타고난 연애 스타일', '사주로 본 연애할 때의 나, 끌리는 사람과 실제로 잘 맞는 사람의 차이'],
@@ -14,7 +15,7 @@ const PRODUCTS = {
     ],
   },
   reunion: {
-    title: '재회운', sub: '헤어진 그 사람, 다시 올까?', img: 'reunion', price: 9900, cat: '재회',
+    title: '재회운', sub: '헤어진 그 사람, 다시 올까?', img: 'reunion', price: 3900, long: true, cat: '재회',
     preview: 2, askWhen: true,
     sections: [
       ['💔', '지금 나의 마음과 흐름', '사주와 지금 들어온 운으로 본 내 마음 상태와 관계를 대하는 방식'],
@@ -26,7 +27,7 @@ const PRODUCTS = {
     ],
   },
   vessel: {
-    title: '타고난 재물 그릇', sub: '내 돈복은 몇 그릇? 돈이 모이는 길', img: 'vessel', price: 4900, cat: '재물',
+    title: '타고난 재물 그릇', sub: '내 돈복은 몇 그릇? 돈이 모이는 길', img: 'vessel', price: 1900, long: true, cat: '재물',
     preview: 2,
     sections: [
       ['💰', '내 재물 그릇의 크기와 모양', '재성·식상·비겁으로 본 돈을 버는 방식과 그릇의 특징'],
@@ -38,7 +39,7 @@ const PRODUCTS = {
     ],
   },
   pair: {
-    title: '2인 정밀 궁합', sub: '궁합 점수 너머, 둘의 속궁합과 앞날', img: 'pair', price: 9900, cat: '2인 정밀',
+    title: '2인 정밀 궁합', sub: '궁합 점수 너머, 둘의 속궁합과 앞날', img: 'pair', price: 4900, long: true, cat: '2인 정밀',
     preview: 2, needPartner: true,
     sections: [
       ['💞', '두 사람의 끌림', '서로에게 끌린 이유와 첫인상'],
