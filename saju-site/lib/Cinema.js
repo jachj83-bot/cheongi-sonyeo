@@ -48,6 +48,7 @@ function Sparkles() {
 let openedThisLoad = false;
 export function OpeningIntro({ video, poster, title = '천기소녀', line = '하늘의 기운을 펼치는 중이에요', storageKey = 'ck_open' }) {
   const [show, setShow] = useState(false);
+  const [fade, setFade] = useState(false);
   useEffect(() => {
     if (openedThisLoad) return;
     openedThisLoad = true;
@@ -55,7 +56,8 @@ export function OpeningIntro({ video, poster, title = '천기소녀', line = '�
   }, []);
   useEffect(() => {
     if (!show) return;
-    const t = setTimeout(close, video ? 6000 : 4300);
+    // 영상은 끝나기 직전에 스스로 사라지고, 이 타이머는 영상이 멈췄을 때를 위한 안전장치
+    const t = setTimeout(close, video ? 8000 : 4300);
     return () => clearTimeout(t);
   }, [show]);
   function close() {
@@ -64,10 +66,11 @@ export function OpeningIntro({ video, poster, title = '천기소녀', line = '�
   }
   if (!show) return null;
   return (
-    <div className="cm-open" onClick={close} role="dialog" aria-label="오프닝" style={{ '--out': video ? '5.3s' : '3.6s', backgroundImage: `url(${poster})`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
+    <div className={'cm-open' + (fade ? ' cm-fade' : '')} onClick={close} role="dialog" aria-label="오프닝" style={{ '--out': video ? '999s' : '3.6s', backgroundImage: `url(${poster})`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       {video
-        ? <video className="cm-media" src={video} poster={poster} autoPlay muted playsInline onEnded={close} />
+        ? <video className="cm-media" src={video} poster={poster} autoPlay muted playsInline onEnded={close}
+            onTimeUpdate={(e) => { const v = e.currentTarget; if (!fade && v.duration && v.duration - v.currentTime < 0.65) setFade(true); }} />
         : <img className="cm-media cm-walk" src={poster} alt="" />}
       <span className="cm-shade" />
       <Sparkles />
@@ -141,6 +144,7 @@ const CSS = `
 .cm-walk{animation:cmWalk 4.2s cubic-bezier(.3,0,.2,1) forwards}
 @keyframes cmKb{from{transform:scale(1.02)}to{transform:scale(1.14) translate(-1.5%,-2%)}}
 @keyframes cmWalk{from{transform:scale(.82) translateY(6%);filter:brightness(.4) blur(2px);opacity:0}25%{opacity:1}to{transform:scale(1.05);filter:none}}
+.cm-open.cm-fade{animation:cmOut .6s ease forwards;animation-delay:0s}
 @keyframes cmOut{to{opacity:0;visibility:hidden}}
 .cm-top{position:absolute;inset:0 0 auto;height:130px;background:linear-gradient(#0d0b22e0,transparent)}
 .cm-bottom{position:absolute;inset:auto 0 0;height:62%;background:linear-gradient(transparent,#0d0b22c8 40%,#0d0b22 92%)}
