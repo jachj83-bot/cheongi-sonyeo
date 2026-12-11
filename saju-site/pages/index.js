@@ -7,7 +7,7 @@ import NewYearPopup from '../lib/NewYearPopup';
 import { OpeningIntro, CinemaHero } from '../lib/Cinema';
 
 // 홈 영상: 파일이 준비되면 경로를 넣는다 (없으면 그림 + 다가가는 효과)
-const HOME_VIDEO = { open: '/vid/home_open.mp4', hero: '/vid/home_hero.mp4' };
+const HOME_VIDEO = { open: '/vid/home_open.mp4', hero: '/vid/home_hero.mp4', idle: '/vid/home_idle.mp4' };
 
 // 히어로 배경에 반짝이는 별 — 서버/클라이언트 렌더 결과가 같도록 고정 시드로 위치를 만든다
 const STARS = (() => {
@@ -137,6 +137,7 @@ export default function Home() {
       <Head>
         <title>천기소녀 — 명리학 사주 분석</title>
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+        <meta name="color-scheme" content="dark" />
         <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600;700&family=Noto+Serif+KR:wght@300;400;700&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet" />
         <style>{`
           * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -307,6 +308,7 @@ export default function Home() {
       <CinemaHero
         video={HOME_VIDEO.hero}
         loop={false}
+        then={HOME_VIDEO.idle}
         poster="/vid/home_hero.jpg"
         kicker="天機少女 · 하늘의 비밀을 읽는 소녀"
         lines={['오늘 밤, 당신의 하늘을', '<em>천기소녀</em>가 읽어 드려요']}
@@ -477,13 +479,13 @@ export default function Home() {
                   {img:'tojeong',badge:'전통 방식',name:'토정비결',desc:'괘를 뽑아 계절별 신수를 풀이',price:'₩7,900',onClick:()=>router.push('/tojeong')},
                 ]},
                 { sec:'연애 · 인연', theme:'violet', items:[
-                  {img:'lovemarry',badge:'연애 · 결혼',meta:'6가지 풀이',name:'연애 · 결혼운',desc:'내 평생 인연은 언제, 어떤 사람?',price:'₩7,900',onClick:()=>router.push('/unse/love')},
-                  {img:'reunion',badge:'재회',meta:'6가지 풀이',name:'재회운',desc:'헤어진 그 사람, 다시 올까?',price:'₩9,900',onClick:()=>router.push('/unse/reunion')},
-                  {img:'pair',badge:'2인 정밀',meta:'6가지 풀이',name:'2인 정밀 궁합',desc:'궁합 점수 너머, 둘의 속궁합과 앞날',price:'₩9,900',onClick:()=>router.push('/unse/pair')},
+                  {img:'lovemarry',badge:'연애 · 결혼',meta:'6가지 풀이',name:'연애 · 결혼운',desc:'내 평생 인연은 언제, 어떤 사람?',price:'₩3,900',onClick:()=>router.push('/unse/love')},
+                  {img:'reunion',badge:'재회',meta:'6가지 풀이',name:'재회운',desc:'헤어진 그 사람, 다시 올까?',price:'₩3,900',onClick:()=>router.push('/unse/reunion')},
+                  {img:'pair',badge:'2인 정밀',meta:'6가지 풀이',name:'2인 정밀 궁합',desc:'궁합 점수 너머, 둘의 속궁합과 앞날',price:'₩4,900',onClick:()=>router.push('/unse/pair')},
                   {img:'match',badge:'무료',name:'궁합 점수',desc:'연인·배우자·친구 궁합 점수 공개',price:'무료',onClick:()=>router.push('/gunghap')},
                 ]},
                 { sec:'재물 · 개운', theme:'gold', items:[
-                  {img:'vessel',badge:'재물',meta:'6가지 풀이',name:'타고난 재물 그릇',desc:'내 돈복은 몇 그릇? 돈이 모이는 길',price:'₩4,900',onClick:()=>router.push('/unse/vessel')},
+                  {img:'vessel',badge:'재물',meta:'6가지 풀이',name:'타고난 재물 그릇',desc:'내 돈복은 몇 그릇? 돈이 모이는 길',price:'₩1,900',onClick:()=>router.push('/unse/vessel')},
                   {img:'today',badge:'오늘의 일진',meta:'6가지 풀이',name:'오늘의 운세',desc:'오늘 하루, 조심할 것과 챙길 것',price:'무료',onClick:()=>router.push('/unse/today')},
                   {img:'lucky',badge:'개운',meta:'6가지 풀이',name:'행운 컬러 · 숫자',desc:'내 사주에 부족한 기운 채우기',price:'₩1,000',onClick:()=>router.push('/unse/lucky')},
                   {img:'me',badge:'무료',name:'나의 운세',desc:'타고난 기질과 오행 에너지 분석',price:'무료',onClick:()=>goStart()},
