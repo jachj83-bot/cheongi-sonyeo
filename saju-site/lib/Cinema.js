@@ -6,10 +6,20 @@ import { useEffect, useRef, useState } from 'react';
 
 const DUST = Array.from({ length: 12 }, (_, i) => ({ l: (i * 29 + 7) % 100, t: (i * 53 + 11) % 100, d: (i * 0.7) % 5 }));
 
-function Media({ video, poster, alt = '' }) {
+function Media({ video, poster, alt = '', loop = true }) {
   const ref = useRef(null);
-  useEffect(() => { const v = ref.current; if (v) v.play().catch(() => {}); }, [video]);
-  if (video) return <video ref={ref} className="cm-media" src={video} poster={poster} autoPlay muted loop playsInline />;
+  useEffect(() => {
+    const v = ref.current; if (!v) return;
+    if (loop) { v.play().catch(() => {}); return; }
+    // 한 번만 재생하는 영상은 오프닝이 떠 있으면 오프닝이 닫힌 뒤에 처음부터 재생한다
+    const start = () => { v.currentTime = 0; v.play().catch(() => {}); };
+    const t = setTimeout(() => {
+      if (document.querySelector('.cm-open')) window.addEventListener('ck-open-done', start, { once: true });
+      else start();
+    }, 80);
+    return () => { clearTimeout(t); window.removeEventListener('ck-open-done', start); };
+  }, [video, loop]);
+  if (video) return <video ref={ref} className="cm-media" src={video} poster={poster} autoPlay={loop} muted loop={loop} playsInline preload="auto" />;
   return <img className="cm-media cm-kb" src={poster} alt={alt} />;
 }
 
@@ -34,7 +44,11 @@ export function OpeningIntro({ video, poster, title = '천기소녀', line = '�
     const t = setTimeout(close, video ? 6000 : 4300);
     return () => clearTimeout(t);
   }, []);
-  function close() { setShow(false); try { sessionStorage.setItem(storageKey, '1'); } catch (e) {} }
+  function close() {
+    setShow(false);
+    try { sessionStorage.setItem(storageKey, '1'); } catch (e) {}
+    window.dispatchEvent(new Event('ck-open-done'));
+  }
   if (!show) return null;
   return (
     <div className="cm-open" onClick={close} role="dialog" aria-label="오프닝" style={{ '--out': video ? '5.3s' : '3.6s', backgroundImage: `url(${poster})`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
@@ -54,11 +68,12 @@ export function OpeningIntro({ video, poster, title = '천기소녀', line = '�
 }
 
 // 화면 가득 천기소녀가 움직이는 첫 화면
-export function CinemaHero({ video, poster, kicker, lines = [], sub, cta, onCta }) {
+// loop={false}: 영상을 한 번만 재생하고 마지막 장면에서 멈춘다
+export function CinemaHero({ video, poster, kicker, lines = [], sub, cta, onCta, loop = true }) {
   return (
     <section className="cm-hero">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
-      <Media video={video} poster={poster} alt="천기소녀" />
+      <Media video={video} poster={poster} alt="천기소녀" loop={loop} />
       <span className="cm-top" /><span className="cm-bottom" />
       <Sparkles />
       <div className="cm-copy">
