@@ -3,7 +3,7 @@ import { useRouter } from 'next/router';
 
 // 인스타그램 전용 작은 첫 화면. 릴스 보고 들어온 사람이 "결과가 궁금해서" 누르게,
 // 서비스 이름 대신 질문으로 보여준다. 무료 2개 → 결과 → 유료 1개(강조) 흐름.
-// /ig 는 바이오 링크용 기본, /ig/gunghap · /ig/tarot · /ig/sinnyeon 은 릴스 주제별.
+// /ig 는 바이오 링크용 기본, /ig/gunghap · /ig/tarot · /ig/sinnyeon · /ig/mbti 는 릴스 주제별.
 // 주소에 붙어 온 utm_ 값은 버튼 링크에도 그대로 넘겨서 어디서 왔는지 이어서 볼 수 있게 한다.
 const ASK = {
   title: '혼자 고민하고 있는 일이 있나요?',
@@ -16,6 +16,7 @@ export const IG_SETS = {
   default: {
     head: '나에게 다가올 인연과 기회, 천기소녀가 미리 알려줄게요',
     cards: [
+      { href: '/#start', tag: '무료', title: '내 MBTI, 사주로 보면 어떤 사람일까?', sub: '정통 명리학에 내 MBTI를 겹쳐 보는 타고난 기질과 10년 대운', cta: '사주 × MBTI 무료로 보기 →' },
       { href: '/gunghap', tag: '무료', title: '우리 둘, 정말 잘 맞는 인연일까?', sub: '썸부터 연애, 결혼까지 우리 둘의 궁합 점수', cta: '내 궁합 점수 확인하기 →' },
       { href: '/tarot?cat=daily', tag: '무료', title: '오늘 나에게 어떤 일이 생길까?', sub: '지금 나에게 필요한 타로 메시지 한 장', cta: '오늘의 타로 뽑기 →' },
     ],
@@ -40,8 +41,16 @@ export const IG_SETS = {
   sinnyeon: {
     head: '방금 릴스에서 본 2027년, 나에게는 어떤 해일까요?',
     cards: [
-      { href: '/#start', tag: '무료', title: '나는 어떤 기운을 타고났을까?', sub: '타고난 기질과 대운 흐름, 30초면 끝', cta: '내 사주 무료로 보기 →' },
+      { href: '/#start', tag: '무료', title: '내 MBTI, 사주로 보면 어떤 사람일까?', sub: '정통 명리학에 내 MBTI를 겹쳐 보는 타고난 기질과 10년 대운', cta: '사주 × MBTI 무료로 보기 →' },
       { href: '/tarot?cat=daily', tag: '무료', title: '오늘 나에게 어떤 일이 생길까?', sub: '지금 나에게 필요한 타로 메시지 한 장', cta: '오늘의 타로 뽑기 →' },
+    ],
+    best: { href: '/sinnyeon?year=2027', label: '2027 정미년 신년운세', title: '2027년, 내 인생의 전환점은 언제일까?', sub: '돈이 들어오는 시기부터 새로운 인연, 직장운, 조심해야 할 시기까지', cta: '내 2027년 운세 확인하기 · 7,900원' },
+  },
+  mbti: {
+    head: '방금 릴스에서 본 MBTI 사주, 나는 어떤 타입일까요?',
+    cards: [
+      { href: '/#start', tag: '무료', title: '내 MBTI, 사주로 보면 어떤 사람일까?', sub: '정통 명리학에 내 MBTI를 겹쳐 보는 타고난 기질과 10년 대운', cta: '사주 × MBTI 무료로 보기 →' },
+      { href: '/gunghap', tag: '무료', title: '우리 둘, 정말 잘 맞는 인연일까?', sub: '생년월일만 넣으면 30초 만에 궁합 점수', cta: '내 궁합 점수 확인하기 →' },
     ],
     best: { href: '/sinnyeon?year=2027', label: '2027 정미년 신년운세', title: '2027년, 내 인생의 전환점은 언제일까?', sub: '돈이 들어오는 시기부터 새로운 인연, 직장운, 조심해야 할 시기까지', cta: '내 2027년 운세 확인하기 · 7,900원' },
   },
@@ -63,7 +72,7 @@ export default function IgLanding({ topic }) {
       <Head>
         <title>천기소녀의 운세함</title>
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-        <meta name="description" content="우리 둘 궁합 점수, 오늘의 타로는 무료. 2027년 내 인생의 전환점까지 천기소녀가 미리 알려줄게요." />
+        <meta name="description" content="사주 × MBTI, 우리 둘 궁합 점수, 오늘의 타로는 무료. 2027년 내 인생의 전환점까지 천기소녀가 미리 알려줄게요." />
         <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
         <style>{`
           * { box-sizing: border-box; margin: 0; padding: 0; }
