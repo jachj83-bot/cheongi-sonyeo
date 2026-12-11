@@ -306,6 +306,7 @@ export default function Home() {
       <OpeningIntro video={HOME_VIDEO.open} poster="/vid/home_open.jpg" />
       <CinemaHero
         video={HOME_VIDEO.hero}
+        loop={false}
         poster="/vid/home_hero.jpg"
         kicker="天機少女 · 하늘의 비밀을 읽는 소녀"
         lines={['오늘 밤, 당신의 하늘을', '<em>천기소녀</em>가 읽어 드려요']}
