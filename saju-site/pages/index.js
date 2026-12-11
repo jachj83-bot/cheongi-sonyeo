@@ -4,6 +4,10 @@ import { useSession } from 'next-auth/react';
 import Head from 'next/head';
 import { DAY_TYPES, TYPE_ORDER, ELEMENT_COLOR, typeImg } from '../lib/dayTypes';
 import NewYearPopup from '../lib/NewYearPopup';
+import { OpeningIntro, CinemaHero } from '../lib/Cinema';
+
+// 홈 영상: 파일이 준비되면 경로를 넣는다 (없으면 그림 + 다가가는 효과)
+const HOME_VIDEO = { open: '/vid/home_open.mp4', hero: '/vid/home_hero.mp4' };
 
 // 히어로 배경에 반짝이는 별 — 서버/클라이언트 렌더 결과가 같도록 고정 시드로 위치를 만든다
 const STARS = (() => {
@@ -299,6 +303,16 @@ export default function Home() {
       </Head>
 
       <a href="/sinnyeon?year=2027" className="ny-band">2027 정미년 신년운세{dday !== null && dday > 0 ? ` · 새해까지 D-${dday}` : ''}<b>보러가기 →</b></a>
+      <OpeningIntro video={HOME_VIDEO.open} poster="/vid/home_open.jpg" />
+      <CinemaHero
+        video={HOME_VIDEO.hero}
+        poster="/vid/home_hero.jpg"
+        kicker="天機少女 · 하늘의 비밀을 읽는 소녀"
+        lines={['오늘 밤, 당신의 하늘을', '<em>천기소녀</em>가 읽어 드려요']}
+        sub="생년월일만 알려 주세요. 타고난 기질부터 2027년 흐름까지."
+        cta="무료로 먼저 보기"
+        onCta={goStart}
+      />
       <div className="site-header" style={{position:'fixed',top:'34px',left:0,right:0,zIndex:100,background:'rgba(12,12,15,0.85)',backdropFilter:'blur(12px)',borderBottom:'1px solid rgba(232,200,126,0.1)',padding:'16px 24px',display:'flex',justifyContent:'space-between',alignItems:'center',gap:'10px'}}>
         <div style={{display:'flex',alignItems:'center',gap:'10px',minWidth:0,flexShrink:1}}>
           <img src="/logo_symbol.png" alt="천기소녀" style={{width:'28px',height:'28px',objectFit:'contain',flexShrink:0}} />

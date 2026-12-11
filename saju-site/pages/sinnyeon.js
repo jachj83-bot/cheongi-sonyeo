@@ -2,6 +2,10 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
 import PageHero from '../lib/PageHero';
+import { StoryIntro } from '../lib/Cinema';
+
+// 2027 인트로 영상: 준비되면 경로를 넣는다 (없으면 그림 + 다가가는 효과)
+const Y2027_VIDEO = '/vid/y2027_intro.mp4';
 
 const HOURS = [
   { label: '자시', desc: '23:30~01:30', value: '자시' },
@@ -25,6 +29,7 @@ const YEAR_INFO = {
 };
 
 function getLoadingMessages(year) {
+  if (year === '2027') return ['정미년의 문을 여는 중이에요...', '열두 달의 기운을 펼치는 중이에요...', '당신의 전환점을 찾는 중이에요...'];
   return [
     `천기소녀가 ${year}년의 기운을 읽고 있어요...`,
     `${YEAR_INFO[year].ganji} 세운과 사주를 맞춰보는 중이에요...`,
@@ -55,6 +60,7 @@ export default function Sinnyeon() {
   const [phone, setPhone] = useState('');
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState('');
+  const [introDone, setIntroDone] = useState(false);
 
   useEffect(() => {
     if (!loading) { setLoadingMsgIdx(0); return; }
@@ -69,6 +75,8 @@ export default function Sinnyeon() {
     if (!router.isReady) return;
     const y = router.query.year;
     if (y === '2026' || y === '2027') setForecastYear(y);
+    // 결제에서 돌아왔거나, 다른 결과에서 생년월일을 들고 왔거나, 2026이면 인트로 없이 바로 입력
+    if (router.query.orderId || router.query.by || y === '2026') setIntroDone(true);
     // 다른 결과 화면에서 넘어오면 생년월일을 미리 채운다 (by·bm·bd = 태어난 해·달·날)
     const q = router.query;
     if (q.by && q.bm && q.bd) setForm(f => ({ ...f, name: q.name || f.name, year: q.by, month: q.bm, day: q.bd, hour: q.hour || f.hour, gender: q.gender || f.gender, calendar: q.calendar || f.calendar }));
@@ -205,7 +213,23 @@ export default function Sinnyeon() {
         <div style={{fontSize:'12px',color:'rgba(232,200,126,0.5)',letterSpacing:'1px'}}>{YEAR_INFO[forecastYear].emoji} 신년운세</div>
       </div>
 
-      {step === 'input' && (
+      {step === 'input' && !introDone && router.isReady && forecastYear === '2027' && (
+        <StoryIntro
+          video={Y2027_VIDEO}
+          poster="/vid/y2027_intro.jpg"
+          kicker="2027 정미년 신년운세"
+          lines={['2027년, 당신의 인생이', '한 번 <em>꺾이는 달</em>이 있어요']}
+          cta="천기소녀에게 2027년 보기"
+          scenes={[
+            { img: '/vid/scene_path.jpg', lines: ['붉은 양의 해, 정미년.', '불의 기운이 땅 위로 올라와요.'] },
+            { img: '/hero_girl.webp', lines: ['누군가에겐 돈이 들어오는 해,', '누군가에겐 사람이 바뀌는 해.'] },
+            { img: '/svc3/y2027.webp', lines: ['당신의 열두 달은 어떨까요?', '천기소녀가 두루마리를 펼쳐 볼게요.'] },
+          ]}
+          onDone={() => { setIntroDone(true); window.scrollTo(0, 0); }}
+        />
+      )}
+
+      {step === 'input' && (introDone || forecastYear !== '2027') && (
         <div style={{minHeight:'100vh',background:'#0B0A1F'}}>
           <div style={{maxWidth:'480px',margin:'0 auto',padding:'24px 20px 80px'}}>
             <PageHero img={forecastYear === '2027' ? 'y2027' : 'y2026'} alt={`${YEAR_INFO[forecastYear].label} 신년운세`} />
