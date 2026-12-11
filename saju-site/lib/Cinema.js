@@ -44,22 +44,22 @@ function Sparkles() {
   );
 }
 
-// 첫 방문 때 한 번만 나오는 오프닝. video가 끝나거나 4.5초가 지나면 닫힌다.
+// 홈에 들어올 때마다 나오는 오프닝(새로고침·새 방문 포함). 같은 화면 안에서 페이지를 오갈 때는 다시 나오지 않는다.
+let openedThisLoad = false;
 export function OpeningIntro({ video, poster, title = '천기소녀', line = '하늘의 기운을 펼치는 중이에요', storageKey = 'ck_open' }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
-    let seen = false;
-    try { seen = sessionStorage.getItem(storageKey) === '1'; } catch (e) {}
-    if (new URLSearchParams(window.location.search).get('intro') === '1') seen = false;
-    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (seen || reduce) return;
+    if (openedThisLoad) return;
+    openedThisLoad = true;
     setShow(true);
+  }, []);
+  useEffect(() => {
+    if (!show) return;
     const t = setTimeout(close, video ? 6000 : 4300);
     return () => clearTimeout(t);
-  }, []);
+  }, [show]);
   function close() {
     setShow(false);
-    try { sessionStorage.setItem(storageKey, '1'); } catch (e) {}
     window.dispatchEvent(new Event('ck-open-done'));
   }
   if (!show) return null;
