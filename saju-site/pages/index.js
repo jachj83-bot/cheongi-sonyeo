@@ -473,9 +473,9 @@ export default function Home() {
               </div>
               {[
                 { sec:'2027 · 이번 달', theme:'gold', items:[
-                  {img:'y2027',badge:'2027 신년',meta:'8가지 풀이',best:true,name:'2027 신년운세',desc:'정미년 상·하반기, 돈·사람·일이 들어오는 때',price:'₩7,900',onClick:()=>router.push('/sinnyeon?year=2027')},
-                  {img:'month',badge:'NEW · 이번 달',name:'이번 달 나의 운세는?',desc:`${mon ? `${mon}월` : '이번 달'} 한 달, 돈·연애·일 흐름과 조심할 날까지`,price:'₩1,900',onClick:()=>router.push('/wolun')},
-                  {img:'y2026',badge:'2026 병오년',meta:'8가지 풀이',name:'올해 운세',desc:'남은 한 달, 올해 흐름 마무리',price:'₩4,900',onClick:()=>router.push('/sinnyeon?year=2026')},
+                  {img:'y2027',badge:'2027 신년',meta:'12가지 풀이',best:true,name:'2027 신년운세',desc:'정미년 상·하반기, 돈·사람·일이 들어오는 때',price:'₩7,900',onClick:()=>router.push('/sinnyeon?year=2027')},
+                  {img:'month',badge:'NEW · 이번 달',name:'이번 달 나의 운세는?',desc:`${mon ? `${mon}월` : '이번 달'} 한 달, 돈·연애·일 흐름과 조심할 날까지`,price:'무료',onClick:()=>router.push('/wolun')},
+                  {img:'y2026',badge:'2026 병오년',meta:'12가지 풀이',name:'올해 운세',desc:'남은 한 달, 올해 흐름 마무리',price:'₩4,900',onClick:()=>router.push('/sinnyeon?year=2026')},
                   {img:'tojeong',badge:'전통 방식',name:'토정비결',desc:'괘를 뽑아 계절별 신수를 풀이',price:'₩7,900',onClick:()=>router.push('/tojeong')},
                 ]},
                 { sec:'연애 · 인연', theme:'violet', items:[
@@ -487,7 +487,7 @@ export default function Home() {
                 { sec:'재물 · 개운', theme:'gold', items:[
                   {img:'vessel',badge:'재물',meta:'6가지 풀이',name:'타고난 재물 그릇',desc:'내 돈복은 몇 그릇? 돈이 모이는 길',price:'₩1,900',onClick:()=>router.push('/unse/vessel')},
                   {img:'today',badge:'오늘의 일진',meta:'6가지 풀이',name:'오늘의 운세',desc:'오늘 하루, 조심할 것과 챙길 것',price:'무료',onClick:()=>router.push('/unse/today')},
-                  {img:'lucky',badge:'개운',meta:'6가지 풀이',name:'행운 컬러 · 숫자',desc:'내 사주에 부족한 기운 채우기',price:'₩1,000',onClick:()=>router.push('/unse/lucky')},
+                  {img:'lucky',badge:'개운',meta:'6가지 풀이',name:'행운 컬러 · 숫자',desc:'내 사주에 부족한 기운 채우기',price:'무료',onClick:()=>router.push('/unse/lucky')},
                   {img:'me',badge:'무료',name:'나의 운세',desc:'타고난 기질과 오행 에너지 분석',price:'무료',onClick:()=>goStart()},
                 ]},
                 { sec:'타로', theme:'violet', items:[
@@ -517,10 +517,10 @@ export default function Home() {
                   </div>
                   {g.sec.startsWith('2027') && (
                     <div className="reveal ny-plan">
-                      <div className="ny-plan-t">2027 신년운세 · 8가지 풀이 구성</div>
+                      <div className="ny-plan-t">2027 신년운세 · 12가지 풀이 구성</div>
                       <div className="ny-plan-s">내 사주와 정미년의 기운을 맞춰 한 해를 미리 봐요</div>
                       <div className="ny-plan-g">
-                        {[['정미년 총운','한 해의 큰 흐름'],['상반기 흐름','1~6월'],['하반기 흐름','7~12월'],['재물운','돈이 들어오고 새는 때'],['애정 · 인간관계','인연과 사람 운'],['건강 · 컨디션','올해 챙길 몸 관리'],['행운 포인트','색 · 방향 · 아이템'],['조심할 시기','언제, 왜 조심할지']].map(([a,b])=>(
+                        {[['정미년 총운','한 해의 큰 흐름'],['들어오는 기운','일 · 돈 · 사람 · 마음'],['상반기 흐름','1~6월 달마다'],['하반기 흐름','7~12월 달마다'],['재물운','돈이 들어오고 새는 때'],['일 · 직업 · 공부운','지킬 때와 움직일 때'],['애정 · 인간관계','인연과 사람 운'],['도와주는 사람','거리를 둘 사람까지'],['건강 · 컨디션','올해 챙길 몸 관리'],['조심할 시기','언제, 왜 조심할지'],['행운 포인트','색 · 방향 · 아이템'],['천기소녀의 편지','나에게 건네는 말']].map(([a,b])=>(
                           <div key={a}>{a}<span>{b}</span></div>
                         ))}
                       </div>

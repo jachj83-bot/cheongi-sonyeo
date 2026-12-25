@@ -235,7 +235,7 @@ export default function Sinnyeon() {
             <PageHero img={forecastYear === '2027' ? 'y2027' : 'y2026'} alt={`${YEAR_INFO[forecastYear].label} 신년운세`} />
             <div style={{fontSize:'10px',letterSpacing:'4px',color:'rgba(232,200,126,0.4)',marginBottom:'12px'}}>{YEAR_INFO[forecastYear].label}</div>
             <h2 style={{fontFamily:"'Cormorant Garamond', 'Noto Serif KR', serif",fontSize:'30px',fontWeight:'600',marginBottom:'8px',color:'#E8C87E',letterSpacing:'-0.5px'}}>나의 운은<br/>어떻게 흘러갈까요</h2>
-            <p style={{fontSize:'12px',color:'rgba(237,233,242,0.3)',marginBottom:'36px',letterSpacing:'1px'}}>생년월일시로 상반기·하반기 흐름을 자세히 풀어드려요</p>
+            <p style={{fontSize:'12px',color:'rgba(237,233,242,0.3)',marginBottom:'36px',letterSpacing:'1px'}}>생년월일시로 1월부터 12월까지 12가지로 풀어드려요</p>
 
             <div style={{marginBottom:'20px'}}>
               <label style={S.label}>이름</label>
@@ -317,8 +317,8 @@ export default function Sinnyeon() {
                 <div style={{position:'relative',background:'linear-gradient(180deg,rgba(11,10,31,0) 0%,rgba(11,10,31,0.97) 60%)',height:'80px',marginTop:'-80px',marginBottom:'8px',pointerEvents:'none'}} />
 
                 <div style={{background:'rgba(232,200,126,0.06)',border:'1px solid rgba(232,200,126,0.3)',borderRadius:'6px',padding:'24px',marginBottom:'20px',textAlign:'center'}}>
-                  <div style={{fontFamily:"'Cormorant Garamond', serif",fontSize:'17px',color:'#E8C87E',marginBottom:'6px'}}>상반기·하반기 흐름부터 재물·애정·건강운까지</div>
-                  <div style={{fontSize:'12px',color:'rgba(237,233,242,0.4)',marginBottom:'18px'}}>나머지 내용은 결제 후 바로 확인하실 수 있어요</div>
+                  <div style={{fontFamily:"'Cormorant Garamond', serif",fontSize:'17px',color:'#E8C87E',marginBottom:'6px'}}>1월부터 12월까지 달마다의 흐름, 재물·일·애정·건강까지</div>
+                  <div style={{fontSize:'12px',color:'rgba(237,233,242,0.4)',marginBottom:'18px'}}>결제하면 나머지 11가지 풀이를 바로 볼 수 있어요</div>
 
                   <input
                     type="tel"

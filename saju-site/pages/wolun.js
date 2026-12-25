@@ -19,7 +19,7 @@ const HOURS = [
   { label: '모름', desc: '시간 불명', value: '모름' },
 ];
 
-// 이번 달 나의 운세는? (1,900원) — 신년운세와 같은 흐름: 무료 미리보기 → 결제 → 전체 보기
+// 이번 달 나의 운세는? (무료) — 서버가 잠그지 않고 전체를 바로 돌려준다. 아래 결제 화면은 예전에 결제한 주문을 다시 볼 때를 위해 남겨 둔다
 const LOADING = [
   '천기소녀가 이번 달 기운을 읽고 있어요...',
   '날짜마다 일진을 하나씩 맞춰보는 중이에요...',
@@ -212,11 +212,11 @@ export default function Wolun() {
         <div style={{minHeight:'100vh',background:'#0B0A1F'}}>
           <div style={{maxWidth:'480px',margin:'0 auto',padding:'24px 20px 80px'}}>
             <PageHero img="month" alt="이번 달 나의 운세" />
-            <div style={{display:'inline-block',fontSize:'11px',fontWeight:'700',color:'#1a1430',background:'#E8C87E',borderRadius:'10px',padding:'3px 10px',marginBottom:'12px'}}>NEW · ₩1,900</div>
+            <div style={{display:'inline-block',fontSize:'11px',fontWeight:'700',color:'#1a1430',background:'#E8C87E',borderRadius:'10px',padding:'3px 10px',marginBottom:'12px'}}>NEW · 무료</div>
             <h2 style={{fontFamily:"'Cormorant Garamond', 'Noto Serif KR', serif",fontSize:'30px',fontWeight:'600',marginBottom:'8px',color:'#E8C87E',letterSpacing:'-0.5px'}}>이번 달<br/>나의 운세는?</h2>
             <p style={{fontSize:'13px',color:'rgba(237,233,242,0.55)',marginBottom:'14px',lineHeight:'1.7'}}>{mon ? `${mon}월` : '이번 달'} 한 달, 돈·연애·일 흐름과 조심할 날까지</p>
             <div style={{display:'flex',flexWrap:'wrap',gap:'6px',marginBottom:'30px'}}>
-              {['한 줄 요약','돈 흐름','연애·관계','일·공부','좋은 날 3개 · 조심할 날 2개','행운 컬러·숫자'].map(t=>(
+              {['한 줄 요약','돈 흐름','연애·관계','일·공부','좋은 날 4개 · 조심할 날 3개','행운 컬러·숫자'].map(t=>(
                 <span key={t} style={{fontSize:'11px',color:'#E8C87E',border:'1px solid rgba(232,200,126,0.35)',borderRadius:'12px',padding:'3px 9px'}}>{t}</span>
               ))}
             </div>
@@ -274,7 +274,7 @@ export default function Wolun() {
             {error && <p style={{color:'#ff6b6b',fontSize:'13px',marginBottom:'16px',padding:'10px 14px',background:'rgba(255,107,107,0.08)',borderRadius:'4px'}}>⚠️ {error}</p>}
 
             <button onClick={handleSubmit} style={{width:'100%',background:'rgba(232,200,126,0.1)',color:'#E8C87E',padding:'16px',border:'1px solid rgba(232,200,126,0.4)',borderRadius:'2px',fontSize:'14px',fontWeight:'500',cursor:'pointer',letterSpacing:'2px',fontFamily:'inherit'}}>
-              {mon ? `${mon}월` : '이번 달'} 운세 보기 →
+              {mon ? `${mon}월` : '이번 달'} 운세 무료로 보기 →
             </button>
           </div>
         </div>
