@@ -64,7 +64,7 @@ const PRODUCTS = {
   },
   lucky: {
     title: '행운 컬러 · 숫자', sub: '내 사주에 부족한 기운 채우기', img: 'lucky', price: 1000, cat: '개운',
-    preview: 1,
+    preview: 1, free: true,
     sections: [
       ['🔍', '내 사주에 부족한 기운', '오행 중 약한 기운과 그래서 생기기 쉬운 모습'],
       ['🎨', '행운 컬러', '옷, 소품, 휴대폰 배경에 쓰면 좋은 색과 피하면 좋은 색'],
