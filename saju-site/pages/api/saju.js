@@ -181,20 +181,56 @@ async function streamAnthropic(res, { prompt, maxTokens = 2000, fallback = '분�
   res.end();
 }
 
-// 결제 게이트가 걸린 페이지(신년운세, 통합분석)용 — 스트리밍 없이 전체 텍스트를
-// 한 번에 받아온다. 결제 전에 미리보기/잠금 구간을 나눠야 하므로 전체가 다
-// 만들어진 뒤에 잘라야 한다.
-async function generateFullText({ prompt, maxTokens = 2000, fallback = '분석 결과를 가져올 수 없습니다.' }) {
-  try {
-    const anthropicRes = await callClaude({ max_tokens: maxTokens, system: systemContext(), messages: [{ role: 'user', content: prompt }] });
-    if (!anthropicRes.ok) return fallback;
-    const data = await anthropicRes.json();
-    const text = (data?.content || []).map(c => c.text || '').join('');
-    return text || fallback;
-  } catch (e) {
-    console.error('generateFullText error', e);
-    return fallback;
+// 글자 수 제한에 걸려 문장 중간에서 끊긴 글을 마지막으로 끝난 문장까지만 남긴다
+function trimToSentence(text) {
+  const t = String(text || '').trimEnd();
+  const i = Math.max(t.lastIndexOf('.'), t.lastIndexOf('!'), t.lastIndexOf('?'), t.lastIndexOf('요\n'));
+  return i > t.length * 0.5 ? t.slice(0, i + 1) : t;
+}
+
+// 풀이 한 부분을 만든다. 실패하면 한 번 더 시도하고, 그래도 안 되면 null.
+async function generatePart(prompt, maxTokens) {
+  for (let i = 0; i < 2; i++) {
+    try {
+      const r = await callClaude({ max_tokens: maxTokens, system: systemContext(), messages: [{ role: 'user', content: prompt }] });
+      if (r.ok) {
+        const data = await r.json();
+        const text = (data?.content || []).map(c => c.text || '').join('').trim();
+        if (text) {
+          if (data.stop_reason === 'max_tokens') { console.error('[claude] 글자 수 제한에 걸림', maxTokens); return trimToSentence(text); }
+          return text;
+        }
+      }
+    } catch (e) { console.error('generatePart error', e); }
+    if (i === 0) await new Promise(ok => setTimeout(ok, 1500));
   }
+  return null;
+}
+
+// 긴 유료 풀이용. 항목을 2~3개씩 나눠 동시에 쓰게 한 뒤 순서대로 이어 붙인다.
+// (한 번에 길게 쓰면 뒤 항목이 짧아지거나 잘리고, 기다리는 시간도 그만큼 길어진다)
+// sections: [이모지, 제목, 쓸 내용] / 한 부분이라도 실패하면 fallback을 돌려줘서 반쪽짜리 풀이를 팔지 않는다.
+function longParts({ intro, sections, rule, perPart = 2, maxTokens = 4500 }) {
+  const toc = sections.map(([e, t], i) => `${i + 1}. ${e} ${t}`).join('\n');
+  const parts = [];
+  for (let i = 0; i < sections.length; i += perPart) parts.push({ from: i, list: sections.slice(i, i + perPart) });
+  return parts.map(({ from, list }) => generatePart(`${intro}
+
+[전체 목차]
+${toc}
+
+전체 풀이를 여러 부분으로 나눠 쓰고 있어요. 이번에는 아래 항목만 순서대로 빠짐없이 써주세요. 목차의 다른 항목은 다른 곳에서 쓰니 여기서 쓰거나 예고하지 말고, 마무리 인사도 쓰지 마세요.
+${from === 0 ? '첫 문장은 반드시 "하늘의 기운을 읽었습니다."로 시작하고, 줄을 바꾼 뒤 첫 항목을 시작하세요.' : '인사말이나 도입 문장 없이 바로 첫 항목 제목 줄부터 시작하세요.'}
+
+${list.map(([e, t, d]) => `${e} ${t} — ${d}`).join('\n')}
+
+${rule}
+항목 제목 줄에는 위에 적힌 이모지와 제목만 그대로 쓰세요(— 뒤 설명은 쓰지 말 것). 제목 줄이 아닌 곳에서는 줄 맨 앞에 이모지를 쓰지 마세요. 마크다운 기호는 쓰지 마세요. "6:4", "6 대 4", "장점으로는", "단점으로는"처럼 위 지시를 그대로 드러내는 말은 본문에 쓰지 말고 이야기 속에 자연스럽게 녹여 주세요.`, maxTokens));
+}
+async function generateLong({ fallback = '분석 결과를 가져올 수 없습니다.', ...opts }) {
+  const texts = await Promise.all(longParts(opts));
+  if (texts.some(t => !t)) return fallback;
+  return texts.join('\n\n');
 }
 
 // 이모지로 시작하는 줄을 섹션 구분으로 보고, 앞의 previewSections개 섹션만
@@ -259,7 +295,7 @@ export default async function handler(req, res) {
 🌟 오늘 하루 조언
 🔮 한 줄 핵심
 
-${theme.tone} 톤으로 한국어로 작성해주세요.`;
+"카드의 의미", "지금 당신에게 전하는 메시지", "오늘 하루 조언"은 각각 7~8문장으로 길고 자세하게 써주세요. 카드 그림 속 상징, 아침·낮·저녁에 떠올릴 수 있는 구체적인 장면, 바로 해볼 수 있는 행동을 넣고, 같은 말을 반복해서 길이를 채우지 마세요. "한 줄 핵심"만 한 문장으로 쓰세요. ${theme.tone} 톤으로 한국어로 작성해주세요.`;
 
       } else {
         // 3장 스프레드 (연애 타로 / 재물 타로)
@@ -285,10 +321,10 @@ ${tarotCards.map(c => `🃏 ${c.position} — ${c.name}${c.reversed ? ' (역방�
 
 💫 지금 당신에게 가장 중요한 조언
 
-${theme.tone} 톤으로 한국어로 작성해주세요.`;
+각 카드와 전체 메시지, 조언은 모두 8~9문장으로 길고 자세하게, 3~4문장마다 줄을 비워 써주세요. 카드 그림 속 상징, 일상에서 떠오르는 구체적인 장면, 바로 해볼 수 있는 행동을 넣고, 같은 말을 반복해서 길이를 채우지 마세요. ${theme.tone} 톤으로 한국어로 작성해주세요.`;
       }
 
-      await streamAnthropic(res, { prompt, maxTokens: 2000, fallback: '카드의 메시지를 읽을 수 없습니다.' });
+      await streamAnthropic(res, { prompt, maxTokens: 5000, fallback: '카드의 메시지를 읽을 수 없습니다.' });
       return;
     }
 
@@ -329,9 +365,9 @@ ${meName}님과 ${partnerName}님, 두 분의 궁합을 봐주세요. 아래 형
 
 🌿 다가오는 해, 두 사람에게
 
-두 분의 이름을 자연스럽게 불러가며, 장점과 단점을 6:4로 균형있게, 따뜻한 톤으로 한국어로 작성해주세요.`;
+각 항목은 8~10문장으로 길고 자세하게, 3~4문장마다 줄을 비워 써주세요. 총점 항목은 제목 줄에 점수를 쓰고 왜 그 점수인지 4~5문장으로 풀어 주세요. 사주 근거(어떤 글자, 어떤 오행 때문인지)와 데이트, 연락, 다툼 같은 구체적인 장면, 둘이 바로 해볼 수 있는 행동을 넣고, 같은 말을 반복해서 길이를 채우지 마세요. 두 분의 이름을 자연스럽게 불러가며, 장점과 단점을 6:4로 균형있게, 따뜻한 톤으로 한국어로 작성해주세요.`;
 
-      await streamAnthropic(res, { prompt, maxTokens: 2800, fallback: '분석 결과를 가져올 수 없습니다.' });
+      await streamAnthropic(res, { prompt, maxTokens: 6000, fallback: '분석 결과를 가져올 수 없습니다.' });
       return;
     }
 
@@ -351,7 +387,7 @@ ${meName}님과 ${partnerName}님, 두 분의 궁합을 봐주세요. 아래 형
       const me = pillarText(saju, who, gender);
       const extra = [];
       extra.push(`[해의 흐름] 2026년 병오(丙午): 천간 ${getSipsin(me.ig, '병')} / 지지 ${getSipsin(me.ig, '오', true)}. 2027년 정미(丁未): 천간 ${getSipsin(me.ig, '정')} / 지지 ${getSipsin(me.ig, '미', true)}.`);
-      if (mbti) extra.push(`[참고 MBTI] ${mbti} — 사주를 중심에 두고, 어울리는 곳에서 한두 문장만 겹쳐 풀어 주세요.`);
+      if (mbti) extra.push(`[참고 MBTI] ${mbti} — 사주를 중심에 두고, 항목마다 어울리는 곳에서 ${mbti} 성향이 겹치거나 다르게 나타나는 모습을 한두 문장씩 겹쳐 풀어 주세요. MBTI는 본인이 고른 참고 정보이니 단정하지 마세요.`);
       if (P.askWhen && req.body.when) extra.push(`[헤어진 시기] ${String(req.body.when).slice(0, 20)}`);
       if (P.today) {
         const k = new Date(Date.now() + 9 * 3600000);
@@ -365,21 +401,19 @@ ${meName}님과 ${partnerName}님, 두 분의 궁합을 봐주세요. 아래 형
         const ps = sajuOf(pb.year, pb.month, pb.day, pb.hour || '모름', pb.calendar || '양력');
         partnerText = '\n\n' + pillarText(ps, pb.name || '상대방', pb.gender).text;
       }
-      const sec = P.sections.map(([e, t, d]) => `${e} ${t} — ${d}`).join('\n');
-      const prompt = `당신은 30년 경력의 명리학 전문가 '천기소녀'입니다. ${who}님의 「${P.title}」 풀이를 써주세요.
+      // 항목당 분량: 유료 큰 메뉴 10~12문장, 행운 컬러·숫자 8~9문장, 오늘의 운세 5~6문장
+      const big = P.long || P.price >= 5000;
+      const intro = `당신은 30년 경력의 명리학 전문가 '천기소녀'입니다. ${who}님의 「${P.title}」 풀이를 써주세요.
 
 ${me.text}${partnerText}
 
-${extra.join('\n')}
-
-첫 문장은 반드시 "하늘의 기운을 읽었습니다."로 시작하고, 아래 ${P.sections.length}개 항목을 순서대로 써주세요. 항목 제목 줄에는 이모지와 짧은 제목만 쓰고(— 뒤 설명은 쓰지 말 것), 설명은 본문으로 풀어 주세요.
-
-${sec}
-
-각 항목은 ${(P.long || P.price >= 5000) ? '4~6' : '2~3'}문장으로, 사주 근거(어떤 글자, 어떤 십성 때문인지)를 한 번씩 짚고, 일상 장면을 넣어 구체적으로 써주세요. 장점과 주의점을 6:4로, 따뜻하고 신비로운 톤의 한국어로 써주세요. 마크다운 기호는 쓰지 마세요.`;
-
-      const fullText = await generateFullText({ prompt, maxTokens: (P.long || P.price >= 5000) ? 2800 : 1400, fallback: '분석 결과를 가져올 수 없습니다.' });
-      // 무료 메뉴(오늘의 운세)는 잠그지 않고 전체를 바로 보여준다
+${extra.join('\n')}`;
+      const len = P.today ? '5~6' : big ? '10~12' : '8~9';
+      const fullText = await generateLong({
+        intro, sections: P.sections, perPart: P.today ? 3 : 2,
+        rule: `각 항목은 ${len}문장으로 자세하게, ${P.today ? '문단을 한 번 나눠' : '3~4문장마다 줄을 비워 문단을 나눠'} 써주세요. 항목마다 사주 근거(어떤 글자, 어떤 십성 때문인지), 일상에서 바로 떠오르는 구체적인 장면 ${big ? '두 가지' : '한 가지'}, 조심할 점, 바로 해볼 수 있는 행동 ${big ? '두 가지' : '한 가지'}를 자연스러운 문장으로 모두 담아 주세요. 누구에게나 맞는 두루뭉술한 말 대신 이 사주라서 할 수 있는 말을 쓰고, 같은 말을 반복해서 길이를 채우지 마세요. 장점과 주의점은 6:4로, 따뜻하고 신비로운 톤의 한국어로 써주세요.`,
+      });
+      // 무료 메뉴(오늘의 운세, 행운 컬러·숫자)는 잠그지 않고 전체를 바로 보여준다
       if (P.free) {
         res.status(200).json({ preview: fullText, full: fullText, locked: false });
         return;
@@ -406,29 +440,52 @@ ${sec}
       const strength = calcOhaengStrength(pillars);
       const ilganOhaeng = CHEONGAN_OHAENG[ilgan];
 
-      const prompt = `당신은 30년 경력의 명리학 전문가입니다. ${name || '의뢰인'}님의 ${fy}년 ${yearInfo.ganji} 신년운세를 상세히 봐주세요.
+      // 달마다의 월주와 일간 기준 십성을 만세력으로 계산해서 넘긴다 (AI가 달 기운을 지어내지 않게)
+      const CHUNG = { '자':'오','오':'자','축':'미','미':'축','인':'신','신':'인','묘':'유','유':'묘','진':'술','술':'진','사':'해','해':'사' };
+      const monthLines = [];
+      for (let m = 1; m <= 12; m++) {
+        const mp = calcSolar(parseInt(fy), m, 15, 12).monthPillar;
+        const chung = CHUNG[saju.dayPillar[1]] === mp[1] ? ', 일지와 충' : '';
+        monthLines.push(`${m}월 ${mp}: 천간 ${getSipsin(ilgan, mp[0])} / 지지 ${getSipsin(ilgan, mp[1], true)}${chung}`);
+      }
+      const sipsinLines = [['년주', saju.yearPillar], ['월주', saju.monthPillar], ['일주', saju.dayPillar], ['시주', saju.hourPillar]]
+        .filter(([, v]) => v).map(([k, v]) => `${k} ${v}: 천간 ${k === '일주' ? '일간(나)' : getSipsin(ilgan, v[0])} / 지지 ${getSipsin(ilgan, v[1], true)}`).join('\n');
+      const yearGanji = fy === '2026' ? '병오' : '정미';
+
+      const intro = `당신은 30년 경력의 명리학 전문가 '천기소녀'입니다. ${name || '의뢰인'}님의 ${fy}년 ${yearInfo.ganji} 신년운세를 상세히 봐주세요.
 
 [${name || '의뢰인'}님 사주팔자]
 년주: ${saju.yearPillar} / 월주: ${saju.monthPillar} / 일주: ${saju.dayPillar} / 시주: ${hp(saju)}
 성별: ${gender}자 / 일간: ${ilgan}(${ilganOhaeng})
 오행 강약: 목${strength['목']} 화${strength['화']} 토${strength['토']} 금${strength['금']} 수${strength['수']}
+십성:
+${sipsinLines}
 
-${yearInfo.desc(ilgan, ilganOhaeng)}
+[${fy}년 세운] ${yearGanji}: 천간 ${getSipsin(ilgan, yearGanji[0])} / 지지 ${getSipsin(ilgan, yearGanji[1], true)}
+[${fy}년 달마다의 월주와 일간 기준 십성] (절기 기준이라 매달 5~8일 무렵 바뀜. 1월은 아직 전년도 기운이 남아 있음)
+${monthLines.join('\n')}
 
-첫 문장은 반드시 "하늘의 기운을 읽었습니다."로 시작하고 아래 형식으로 분석해주세요:
+${yearInfo.desc(ilgan, ilganOhaeng)}`;
 
-${yearInfo.emoji} ${fy} ${yearInfo.ganji} 총운
-📅 상반기 흐름 (1~6월)
-📅 하반기 흐름 (7~12월)
-💰 재물운
-❤️ 애정 · 인간관계운
-🩺 건강 · 컨디션 관리
-🍀 올해의 행운 포인트 (색 · 방향 · 아이템)
-⚠️ 조심해야 할 시기와 이유
-
-장점과 단점을 6:4로 균형있게, 따뜻하고 신비로운 톤으로 한국어로 작성해주세요.`;
-
-      const fullText = await generateFullText({ prompt, maxTokens: 2800, fallback: '분석 결과를 가져올 수 없습니다.' });
+      const monthGuide = '달마다 "1월"처럼 이모지 없이 달 이름만 한 줄로 쓰고, 다음 줄부터 그 달의 흐름을 3~4문장으로 풀어 주세요. 위에 적힌 그 달의 십성을 근거로 삼고, 그 달에 하면 좋은 일과 조심할 일을 하나씩 꼭 넣어 주세요. 달 사이는 한 줄 비워 주세요. 여섯 달을 빠짐없이 쓰세요';
+      const fullText = await generateLong({
+        intro,
+        sections: [
+          [yearInfo.emoji, `${fy} ${yearInfo.ganji} 총운`, '올해를 한 문장으로 정의한 뒤, 세운과 내 사주가 만나 어떤 해가 되는지, 작년과 무엇이 달라지는지, 올해 꼭 잡아야 할 것과 내려놓을 것'],
+          ['🧭', '올해 나에게 들어오는 기운', '세운의 천간과 지지가 나에게 어떤 십성인지 쉬운 말로 풀고, 그 기운이 일·돈·사람·마음에서 각각 어떻게 느껴지는지'],
+          ['📅', '상반기 흐름 (1~6월)', monthGuide],
+          ['📅', '하반기 흐름 (7~12월)', monthGuide],
+          ['💰', '재물운', '돈이 들어오는 방식과 새는 구멍, 돈 흐름이 좋은 달과 큰 지출을 미루면 좋은 달. 특정 투자 상품이나 수익은 말하지 말 것'],
+          ['💼', '일 · 직업 · 공부운', '자리를 지키는 게 나은지 움직여도 좋은지, 직장인과 내 일을 하는 사람 각각, 성과가 보이기 쉬운 때'],
+          ['❤️', '애정 · 인간관계운', '솔로, 연애 중, 결혼한 사람 각각과 가족·친구 관계, 가까워지기 좋은 때와 말조심할 때'],
+          ['🤝', '도와주는 사람과 거리를 둘 사람', '올해 힘이 되는 사람의 특징과 만나는 자리, 에너지를 뺏는 관계의 신호와 대처법'],
+          ['🩺', '건강 · 컨디션 관리', '무리하기 쉬운 때와 생활 습관 조언. 병명이나 질병은 말하지 말 것'],
+          ['⚠️', '조심해야 할 시기와 이유', '위 월주에서 근거를 찾아 조심할 달 두세 개를 고르고, 달마다 왜 그런지와 어떻게 넘기면 좋은지'],
+          ['🍀', '올해의 행운 포인트', '행운 컬러, 방향, 숫자, 아이템과 고른 이유, 매달 한 번 하면 좋은 개운 습관'],
+          ['💌', '천기소녀가 건네는 말', '이 사주를 가진 사람에게 올해 전하는 다정한 편지. 앞 내용을 요약하지 말고, 스스로 몰랐던 강점 하나와 흔들릴 때 떠올릴 문장 하나'],
+        ],
+        rule: `달마다 쓰는 항목을 뺀 나머지 항목은 9~11문장으로 길고 자세하게, 3~4문장마다 줄을 비워 문단을 나눠 써주세요. 사주 근거(어떤 글자, 어떤 십성 때문인지)와 일상에서 바로 떠오르는 구체적인 장면, 바로 해볼 수 있는 행동을 항목마다 담아 주세요. 누구에게나 맞는 두루뭉술한 말 대신 이 사주라서 할 수 있는 말을 쓰고, 같은 말을 반복해서 길이를 채우지 마세요. 오늘보다 이미 지난 달은 예언하듯 쓰지 말고 돌아보는 말로 쓰세요. 장점과 단점을 6:4로 균형있게, 따뜻하고 신비로운 톤의 한국어로 써주세요.`,
+      });
       const { preview, locked } = splitPreview(fullText, 2);
 
       if (locked && orderId) {
@@ -439,7 +496,7 @@ ${yearInfo.emoji} ${fy} ${yearInfo.ganji} 총운
       return;
     }
 
-    // 이번 달 나의 운세 (1,900원) — 이번 달 월운과 날마다의 일진을 함께 넘겨서 좋은 날·조심할 날을 날짜로 고르게 한다
+    // 이번 달 나의 운세 (무료) — 이번 달 월운과 날마다의 일진을 함께 넘겨서 좋은 날·조심할 날을 날짜로 고르게 한다
     if (type === 'wolun') {
       const hourNum = hour === '모름' ? 12 : getHourNumber(hour);
       const saju = sajuOf(year, month, day, hour, calendar);
@@ -472,27 +529,22 @@ ${yearInfo.emoji} ${fy} ${yearInfo.ganji} 총운
 
 [${tm}월 월운] ${midPillar} (천간 십성: ${getSipsin(ilgan, midPillar[0])}, 지지 십성: ${getSipsin(ilgan, midPillar[1], true)})
 [${tm}월 날짜별 일진과 일간 기준 십성]
-${days.join(' / ')}
+${days.join(' / ')}`;
 
-첫 문장은 반드시 "하늘의 기운을 읽었습니다."로 시작하고 아래 여섯 항목을 순서대로 써주세요. 항목 제목 줄은 이모지와 짧은 제목만 쓰세요.
-
-🌙 ${tm}월 한 줄 요약 — 이번 달을 한 문장으로 정의하고, 왜 그런지 월운과 사주로 2~3문장 설명
-💰 돈 흐름 — 들어오는 돈과 나가는 돈, 써도 되는 것과 아껴야 할 것
-❤️ 연애·관계 — 솔로와 연애 중인 사람 각각, 가족·친구 관계
-💼 일·공부 — 잘 풀리는 일과 미뤄야 할 일
-📅 좋은 날과 조심할 날 — 위 일진 목록에서 좋은 날 3개와 조심할 날 2개를 날짜로 골라, 날짜마다 무엇을 하면 좋은지(조심할지) 한 줄씩. 일지충이 있는 날은 조심할 날 후보로 보세요. 목록에 없는 날짜는 쓰지 마세요.
-🍀 ${tm}월 행운 포인트 — 행운 컬러, 행운 숫자, 작은 개운 습관 하나
-
-각 항목은 3~5문장으로, 일상 장면을 넣어 구체적으로 쓰고, 장점과 주의점을 6:4로 균형 있게 따뜻한 톤으로 한국어로 써주세요. 마크다운 기호는 쓰지 마세요.`;
-
-      const fullText = await generateFullText({ prompt, maxTokens: 2400, fallback: '분석 결과를 가져올 수 없습니다.' });
-      const { preview, locked } = splitPreview(fullText, 2);
-
-      if (locked && orderId) {
-        await setJSON(`payapp:stash:${orderId}`, { full: fullText, meta: { name, year, month, day, target: `${ty}-${tm}` } }, 60 * 60 * 24);
-      }
-
-      res.status(200).json({ preview, full: locked ? null : fullText, locked, target: { year: ty, month: tm } });
+      const fullText = await generateLong({
+        intro: prompt,
+        sections: [
+          ['🌙', `${tm}월 한 줄 요약`, '이번 달을 한 문장으로 정의하고, 왜 그런지 월운과 사주로 설명'],
+          ['💰', '돈 흐름', '들어오는 돈과 나가는 돈, 써도 되는 것과 아껴야 할 것'],
+          ['❤️', '연애·관계', '솔로와 연애 중인 사람 각각, 가족·친구 관계'],
+          ['💼', '일·공부', '잘 풀리는 일과 미뤄야 할 일'],
+          ['📅', '좋은 날과 조심할 날', '위 일진 목록에서 좋은 날 4개와 조심할 날 3개를 날짜로 골라, 날짜마다 이유와 무엇을 하면 좋은지(조심할지)를 두 문장씩. 일지충이 있는 날은 조심할 날 후보로 보세요. 목록에 없는 날짜는 쓰지 마세요'],
+          ['🍀', `${tm}월 행운 포인트`, '행운 컬러, 행운 숫자, 작은 개운 습관 하나와 고른 이유'],
+        ],
+        rule: '날짜를 고르는 항목을 뺀 나머지 항목은 9~10문장으로 길고 자세하게, 3~4문장마다 줄을 비워 문단을 나눠 써주세요. 사주 근거와 일상 장면, 바로 해볼 수 있는 행동을 넣어 구체적으로 쓰고, 같은 말을 반복해서 길이를 채우지 마세요. 장점과 주의점을 6:4로 균형 있게 따뜻한 톤의 한국어로 써주세요.',
+      });
+      // 무료 메뉴: 잠그지 않고 전체를 바로 보여준다
+      res.status(200).json({ preview: fullText, full: fullText, locked: false, target: { year: ty, month: tm } });
       return;
     }
 
@@ -531,10 +583,10 @@ ${days.join(' / ')}
 ⚠️ 각별히 조심할 일
 🍀 올해를 잘 넘기는 지혜
 
-전통적이고 담백한 옛 어투를 살짝 섞되 이해하기 쉽게, 한국어로 작성해주세요.`;
+각 항목은 7~9문장으로 길고 자세하게 풀어 주세요. 석 달씩 묶은 항목은 달마다 두세 문장씩 나눠 쓰고, 일상 장면과 바로 해볼 수 있는 행동을 넣어 주세요. 같은 말을 반복해서 길이를 채우지 마세요. 전통적이고 담백한 옛 어투를 살짝 섞되 이해하기 쉽게, 한국어로 작성해주세요.`;
 
       await streamAnthropic(res, {
-        prompt, maxTokens: 2800, fallback: '분석 결과를 가져올 수 없습니다.',
+        prompt, maxTokens: 6500, fallback: '분석 결과를 가져올 수 없습니다.',
         extraHeader: { name: 'X-Gwae-Data', jsonKey: 'gwae', payload: { sanggwae, junggwae, hagwae } }
       });
       return;
@@ -577,22 +629,23 @@ ${days.join(' / ')}
 
 [뽑힌 타로 카드]
 ${cardLines}
-${worry ? `\n[의뢰인의 고민]\n${worry}\n` : ''}
-첫 문장은 반드시 "하늘의 기운을 읽었습니다."로 시작하고, 아래 항목을 순서대로 써주세요. 항목 제목 줄은 이모지와 제목만 쓰고 설명은 본문으로 풀어 주세요.
+${worry ? `\n[의뢰인의 고민]\n${worry}\n` : ''}`;
 
-🌟 사주로 본 타고난 흐름 (${singangCheck} 사주 특성)
-🎴 세 장의 카드가 말하는 것 (${cardHeads})
-   - 카드마다 "${spread[0].position} · 카드이름"처럼 이모지 없이 한 줄 소제목을 달고 3~4문장으로 풀어 주세요.
-🔮 사주와 카드가 겹쳐서 보여주는 지금 이 시기
-${worry ? '💬 고민에 대한 답 (의뢰인의 고민에 사주와 카드를 근거로 직접 답하고, 할 수 있는 선택지와 시기를 짚어 주세요)\n' : ''}💰 재물 · 커리어
-❤️ 연애 · 관계
-📅 앞으로의 흐름 (남은 올해와 2027년 정미년, 계절 단위로)
-⚠️ 종합 조언
-🍀 지금 해보면 좋은 개운법 (행동 하나, 행운 컬러, 행운 숫자)
-
-각 항목은 5~7문장으로, 사주 근거(어떤 글자, 어떤 십성 때문인지)와 카드 근거를 함께 짚고 일상 장면을 넣어 구체적으로 써주세요. 사주(장기 흐름)와 타로(현재 기운)가 서로 뒷받침하는지, 다른 신호를 주는지 분명히 말해 주세요. 마크다운 기호는 쓰지 말고, 따뜻하고 신비로운 톤의 한국어로 작성해주세요.`;
-
-      const fullText = await generateFullText({ prompt, maxTokens: 5000, fallback: '분석 결과를 가져올 수 없습니다.' });
+      const fullText = await generateLong({
+        intro: prompt,
+        sections: [
+          ['🌟', '사주로 본 타고난 흐름', `${singangCheck} 사주의 특성, 일간과 십성으로 본 본성, 지금 어떤 흐름 위에 서 있는지`],
+          ['🎴', '세 장의 카드가 말하는 것', `카드(${cardHeads})마다 "${spread[0].position} · 카드이름"처럼 이모지 없이 한 줄 소제목을 달고 6~7문장으로 풀고, 마지막에 카드들이 이어지는 이야기를 한 문단으로`],
+          ['🔮', '사주와 카드가 겹쳐서 보여주는 지금 이 시기', '사주(장기 흐름)와 타로(현재 기운)가 서로 뒷받침하는지, 다른 신호를 주는지 분명히 말하기'],
+          ...(worry ? [['💬', '고민에 대한 답', '의뢰인의 고민에 사주와 카드를 근거로 직접 답하고, 할 수 있는 선택지 두세 가지와 각각의 좋은 점·감수할 점, 움직이기 좋은 시기']] : []),
+          ['💰', '재물 · 커리어', '돈이 들어오는 방식과 새는 구멍, 지금 일에서 밀어붙일 것과 미룰 것. 특정 투자 상품이나 수익은 말하지 말 것'],
+          ['❤️', '연애 · 관계', '솔로와 상대가 있는 사람 각각, 관계에서 반복되는 패턴과 바꾸는 방법'],
+          ['📅', '앞으로의 흐름', '남은 올해와 2027년 정미년을 봄·여름·가을·겨울로 나눠, 계절마다 3~4문장씩'],
+          ['⚠️', '종합 조언', '지금 가장 조심할 것과 가장 믿어도 될 것'],
+          ['🍀', '지금 해보면 좋은 개운법', '행동 두 가지, 행운 컬러, 행운 숫자와 고른 이유'],
+        ],
+        rule: '각 항목은 10~13문장으로 길고 자세하게, 3~4문장마다 줄을 비워 문단을 나눠 써주세요. 사주 근거(어떤 글자, 어떤 십성 때문인지)와 카드 근거를 함께 짚고, 일상에서 바로 떠오르는 장면과 바로 해볼 수 있는 행동을 넣어 주세요. 이 사람이라서 할 수 있는 말을 쓰고, 같은 말을 반복해서 길이를 채우지 마세요. 따뜻하고 신비로운 톤의 한국어로 써주세요.',
+      });
       // 무료로 보여주는 부분: 첫 인사 + 사주 흐름 + 카드 세 장 풀이까지
       const introFirst = !SECTION_EMOJI_RE.test((fullText || '').trim());
       const { preview, locked } = splitPreview(fullText, 2 + (introFirst ? 1 : 0));
@@ -620,9 +673,9 @@ ${worry ? '💬 고민에 대한 답 (의뢰인의 고민에 사주와 카드를
 
 상담자가 방금 물었습니다: "${question}"
 
-이 사주 정보를 자연스럽게 근거로 삼아 대답해주세요. 보고서처럼 항목을 나누지 말고, 진짜 카톡 메시지처럼 2~4문장으로 짧고 편하게 답해주세요. 이모지나 이모티콘은 쓰지 마세요.`;
+이 사주 정보를 자연스럽게 근거로 삼아 대답해주세요. 보고서처럼 항목을 나누지 말고, 진짜 카톡 메시지처럼 5~7문장으로 편하게 답해주세요. 사주에서 그렇게 보는 이유 하나와 바로 해볼 수 있는 것 하나를 꼭 넣어 주세요. 이모지나 이모티콘은 쓰지 마세요.`;
 
-      await streamAnthropic(res, { prompt, maxTokens: 500, fallback: '지금은 답하기 어려워요. 잠시 후 다시 물어봐주세요.' });
+      await streamAnthropic(res, { prompt, maxTokens: 1200, fallback: '지금은 답하기 어려워요. 잠시 후 다시 물어봐주세요.' });
       return;
     }
 
@@ -659,18 +712,45 @@ ${worry ? '💬 고민에 대한 답 (의뢰인의 고민에 사주와 카드를
 십신:
 ${sipsinData.map(s => s ? `${s.pillar}: 천간(${s.ganSipsin}) 지지(${s.jiSipsin})` : '').join('\n')}
 
-첫 문장은 반드시 "하늘의 기운을 읽었습니다."로 시작하고, 아래 ${mbti ? '여섯' : '다섯'} 항목을 순서대로 자세하게 풀어주세요. 무료 리포트지만 "나를 정말 잘 안다"는 느낌이 들 만큼 구체적으로 써주세요:
+무료 리포트지만 "나를 정말 잘 안다"는 느낌이 들 만큼 구체적으로 써주세요.`;
 
-🌟 일주 분석 (${saju.dayPillar}) — 타고난 본성과 겉으로 보이는 모습과 속마음의 차이
-🔥 오행 에너지 — 가장 강한 ${strongest}와 가장 약한 ${weakest}가 일상에서 어떻게 드러나는지, 부족한 기운을 채우는 생활 습관 하나
-💫 십신으로 본 성격과 재능 — 남들보다 잘하는 것과 스스로 놓치기 쉬운 강점
-🤝 사람을 대하는 방식 — 친구, 동료, 연인에게 보이는 모습과 관계에서 반복되는 패턴
-🧭 잘 맞는 일과 환경 — 힘이 나는 일의 방식과 피하면 좋은 환경
-${mbti ? `🧩 사주 × MBTI (${mbti}) — 사주로 본 기질과 ${mbti} 성향이 겹치는 점 하나, 다르게 나타나는 점 하나. 다르다면 "겉으로는 ${mbti}처럼 보여도 사주 속에는 이런 면이 있다"처럼 풀어 주세요. MBTI는 본인이 고른 참고 정보이니 단정하지 말고 사주를 중심에 두세요.
-` : ''}
-${singang} 사주 특성에 맞게, 장점과 단점을 6:4로 균형있게, 따뜻하고 신비로운 톤으로 한국어로 작성해주세요. 각 항목은 4~5문장으로, 일상에서 바로 떠오르는 구체적인 장면(예: "약속 장소를 정할 때", "단톡방에서")을 하나씩 넣어 주세요. 마크다운 기호(**, #)는 쓰지 말고, 각 항목 제목 줄에는 "🌟 일주 분석 (${saju.dayPillar})", "🔥 오행 에너지"처럼 이모지와 짧은 제목만 쓰세요. 제목 뒤의 설명(— 이후)은 제목에 쓰지 말고 본문으로 풀어 주세요. 연애운과 재물운의 시기, 다가오는 해의 흐름은 무료 리포트에서 다루지 마세요. 마지막에 줄바꿈 후 "✨"로 시작하는 한 줄로, 재물운·연애운·2027 정미년의 흐름은 신년운세에서 훨씬 자세히 볼 수 있다는 걸 궁금증이 생기게 자연스럽게 안내해주세요. 연도는 2027 정미년 외에 다른 연도를 쓰지 마세요.`;
+    // 본문 다섯 항목을 나눠서 동시에 쓴다 (길어져도 기다리는 시간이 늘지 않게)
+    const bodyParts = longParts({
+      intro: prompt,
+      sections: [
+        ['🌟', `일주 분석 (${saju.dayPillar})`, '타고난 본성과 겉으로 보이는 모습과 속마음의 차이'],
+        ['🔥', '오행 에너지', `가장 강한 ${strongest}와 가장 약한 ${weakest}가 일상에서 어떻게 드러나는지, 부족한 기운을 채우는 생활 습관 두 가지`],
+        ['💫', '십신으로 본 성격과 재능', '남들보다 잘하는 것과 스스로 놓치기 쉬운 강점'],
+        ['🤝', '사람을 대하는 방식', '친구, 동료, 연인에게 보이는 모습과 관계에서 반복되는 패턴'],
+        ['🧭', '잘 맞는 일과 환경', '힘이 나는 일의 방식과 피하면 좋은 환경'],
+      ],
+      rule: `${singang} 사주 특성에 맞게, 장점과 단점을 6:4로 균형있게, 따뜻하고 신비로운 톤의 한국어로 써주세요. 각 항목은 9~10문장으로 길고 자세하게, 3~4문장마다 줄을 비워 문단을 나눠 쓰고, 일상에서 바로 떠오르는 구체적인 장면(예: "약속 장소를 정할 때", "단톡방에서")을 두 가지씩 넣어 주세요. 같은 말을 반복해서 길이를 채우지 마세요. 연애운과 재물운의 시기, 다가오는 해의 흐름, MBTI 이야기는 다루지 마세요. 특정 연도는 쓰지 마세요.`,
+    });
 
-    // sajuData를 먼저 헤더로 보내고, AI 해석은 실시간 스트리밍으로 전송 (체감 속도 개선)
+    // MBTI를 고른 사람: 사주 × MBTI 항목을 본문과 동시에 따로 써 둔다 (기다리는 시간이 늘지 않고, 끝이 잘리지 않게)
+    const NEXT_LINE = `✨ 재물운과 연애운, 그리고 2027 정미년이 달마다 어떻게 흘러갈지는 신년운세에서 이어서 볼 수 있어요.`;
+    const mbtiPromise = mbti ? generatePart(`당신은 30년 경력의 명리학 전문가 '천기소녀'입니다. ${name || '의뢰인'}님의 사주와 MBTI(${mbti})를 겹쳐서, 실제 생활에서 어떤 모습으로 나타나는지 풀어주세요.
+
+[${name || '의뢰인'}님 사주팔자]
+년주: ${saju.yearPillar} / 월주: ${saju.monthPillar} / 일주: ${saju.dayPillar} / 시주: ${hp(saju)}
+성별: ${gender}자 / 일간: ${ilgan}(${ilganOhaeng}) / ${singang} 사주
+오행 강약: 목 ${strength['목']} / 화 ${strength['화']} / 토 ${strength['토']} / 금 ${strength['금']} / 수 ${strength['수']}
+십신:
+${sipsinData.map(d => d ? `${d.pillar}: 천간(${d.ganSipsin}) 지지(${d.jiSipsin})` : '').join('\n')}
+
+첫 줄은 "🧩 사주 × MBTI (${mbti})"라고만 쓰고, 인사말 없이 바로 아래 순서로 써주세요. 소제목은 이모지 없이 그 글자만 한 줄로 쓰고, 다음 줄부터 3~4문장으로 풀어 주세요. 소제목 사이는 한 줄 비워 주세요.
+
+한 줄로 말하면 (이 사주를 가진 ${mbti}는 다른 ${mbti}와 어떻게 다른지, 1~2문장)
+사주와 겹치는 점 (어떤 글자, 어떤 십신이 ${mbti}의 어떤 성향과 만나는지)
+겉과 속이 다른 점 (겉으로는 ${mbti}처럼 보여도 사주 속에 숨어 있는 다른 모습)
+사람들 사이에서 (친구, 연인, 단톡방에서 실제로 하는 행동)
+일할 때 (잘 풀리는 방식과 자꾸 미루게 되는 것)
+지쳤을 때 (지쳤다는 신호와 회복하는 방법)
+이렇게 써먹어 보세요 (이 사주의 ${mbti}에게 맞는 구체적인 행동 세 가지를 문장으로)
+
+"정말 나를 본 것 같다"는 느낌이 들 만큼 구체적인 장면으로 쓰고, 누구에게나 맞는 말은 피하세요. MBTI는 본인이 고른 참고 정보이니 단정하지 말고 사주를 중심에 두세요. 장점과 단점은 6:4로, 따뜻하고 신비로운 톤의 한국어로 써주세요. 연애운과 재물운의 시기, 다가오는 해의 흐름은 다루지 마세요. "6:4"나 "장점으로는"처럼 지시를 드러내는 말은 쓰지 마세요. 줄 맨 앞에 이모지를 쓰는 건 첫 줄 하나뿐이에요. 마크다운 기호는 쓰지 마세요.`, 3500) : null;
+
+    // sajuData는 헤더로 보내고, 풀이는 나눠 쓴 순서대로 이어서 보낸다
     const sajuDataPayload = {
       pillars: { year: saju.yearPillar, month: saju.monthPillar, day: saju.dayPillar, hour: saju.hourPillar },
       sipsin: sipsinData,
@@ -682,9 +762,8 @@ ${singang} 사주 특성에 맞게, 장점과 단점을 6:4로 균형있게, 따
       hourUnknown: !saju.hourPillar
     };
 
-    const anthropicRes = await callClaude({ max_tokens: 2200, stream: true, system: systemContext(), messages: [{ role: 'user', content: prompt }] });
-
-    if (!anthropicRes.ok || !anthropicRes.body) {
+    const firstPart = await bodyParts[0];
+    if (!firstPart) {
       return res.status(200).json({ result: '분석 결과를 가져올 수 없습니다.', sajuData: sajuDataPayload });
     }
 
@@ -693,27 +772,12 @@ ${singang} 사주 특성에 맞게, 장점과 단점을 6:4로 균형있게, 따
       'X-Saju-Data': encodeURIComponent(JSON.stringify(sajuDataPayload)),
       'Cache-Control': 'no-cache',
     });
-
-    const reader = anthropicRes.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split('\n');
-      buffer = lines.pop();
-      for (const line of lines) {
-        if (!line.startsWith('data: ')) continue;
-        try {
-          const evt = JSON.parse(line.slice(6));
-          if (evt.type === 'content_block_delta' && evt.delta?.type === 'text_delta') {
-            res.write(evt.delta.text);
-          }
-        } catch {}
-      }
+    res.write(firstPart);
+    for (const part of [...bodyParts.slice(1), mbtiPromise]) {
+      const text = part && await part;
+      if (text) res.write(`\n\n${text}`);
     }
+    res.write(`\n\n${NEXT_LINE}`);
     return res.end();
 
   } catch (error) {

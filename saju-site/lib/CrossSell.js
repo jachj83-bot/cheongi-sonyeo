@@ -4,7 +4,7 @@ import { PRODUCTS } from './products';
 
 const EXTRA = {
   sinnyeon: { title: '2027 신년운세', sub: '정미년 상·하반기 흐름', img: 'y2027', price: 7900, href: '/sinnyeon?year=2027' },
-  wolun: { title: '이번 달 나의 운세', sub: '좋은 날·조심할 날까지', img: 'month', price: 1900, href: '/wolun' },
+  wolun: { title: '이번 달 나의 운세', sub: '좋은 날·조심할 날까지', img: 'month', price: 1900, free: true, href: '/wolun' },
 };
 
 export default function CrossSell({ birth = {}, exclude = [], items = ['vessel', 'love', 'sinnyeon', 'reunion'] }) {
