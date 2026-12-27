@@ -476,7 +476,7 @@ export default function Home() {
                   {img:'y2027',badge:'2027 신년',meta:'12가지 풀이',best:true,name:'2027 신년운세',desc:'정미년 상·하반기, 돈·사람·일이 들어오는 때',price:'₩7,900',onClick:()=>router.push('/sinnyeon?year=2027')},
                   {img:'month',badge:'NEW · 이번 달',name:'이번 달 나의 운세는?',desc:`${mon ? `${mon}월` : '이번 달'} 한 달, 돈·연애·일 흐름과 조심할 날까지`,price:'무료',onClick:()=>router.push('/wolun')},
                   {img:'y2026',badge:'2026 병오년',meta:'12가지 풀이',name:'올해 운세',desc:'남은 한 달, 올해 흐름 마무리',price:'₩4,900',onClick:()=>router.push('/sinnyeon?year=2026')},
-                  {img:'tojeong',badge:'전통 방식',name:'토정비결',desc:'괘를 뽑아 계절별 신수를 풀이',price:'₩7,900',onClick:()=>router.push('/tojeong')},
+                  {img:'tojeong',badge:'전통 방식',name:'토정비결',desc:'괘를 뽑아 계절별 신수를 풀이',price:'무료',onClick:()=>router.push('/tojeong')},
                 ]},
                 { sec:'연애 · 인연', theme:'violet', items:[
                   {img:'lovemarry',badge:'연애 · 결혼',meta:'6가지 풀이',name:'연애 · 결혼운',desc:'내 평생 인연은 언제, 어떤 사람?',price:'₩3,900',onClick:()=>router.push('/unse/love')},
