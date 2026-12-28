@@ -425,7 +425,7 @@ ${extra.join('\n')}`;
         await setJSON(`payapp:stash:${orderId}`, { full: fullText, meta: { name, year, month, day, hour, gender, calendar, kind: req.body.kind, price: P.price } }, 60 * 60 * 24);
       }
       // 주문번호 없이 부르면 전체 풀이를 돌려주지 않는다 (결제 없이 전체를 받아가는 것 방지)
-      res.status(200).json({ preview, full: locked ? null : fullText, locked });
+      res.status(200).json({ preview, full: locked && process.env.VERCEL_ENV !== 'preview' ? null : fullText, locked });
       return;
     }
 
@@ -492,7 +492,7 @@ ${yearInfo.desc(ilgan, ilganOhaeng)}`;
         await setJSON(`payapp:stash:${orderId}`, { full: fullText, meta: { name, year, month, day, forecastYear: fy } }, 60 * 60 * 24);
       }
 
-      res.status(200).json({ preview, full: locked ? null : fullText, locked });
+      res.status(200).json({ preview, full: locked && process.env.VERCEL_ENV !== 'preview' ? null : fullText, locked });
       return;
     }
 
@@ -654,7 +654,7 @@ ${worry ? `\n[의뢰인의 고민]\n${worry}\n` : ''}`;
         await setJSON(`payapp:stash:${orderId}`, { full: fullText, meta: { name, year, month, day, cards: spread, worry, card: spread[0].name, reversed: spread[0].reversed } }, 60 * 60 * 24);
       }
 
-      res.status(200).json({ preview, full: locked ? null : fullText, locked });
+      res.status(200).json({ preview, full: locked && process.env.VERCEL_ENV !== 'preview' ? null : fullText, locked });
       return;
     }
 
