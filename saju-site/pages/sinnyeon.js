@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
 import PageHero from '../lib/PageHero';
 import { StoryIntro } from '../lib/Cinema';
 import YearCard from '../lib/YearCard';
+import { keepReading, takeReading } from '../lib/keepReading';
 import { LOVE_STATUS, FOCUS, WORRY_MAX, needsCare } from '../lib/sinnyeonAsk';
 
 // 2027 인트로 영상: 준비되면 경로를 넣는다 (없으면 그림 + 다가가는 효과)
@@ -72,6 +73,8 @@ export default function Sinnyeon() {
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState('');
   const [introDone, setIntroDone] = useState(false);
+  const [cameBack, setCameBack] = useState(false); // 로그인하고 돌아와 읽던 풀이를 이어서 보는 중
+  const payBox = useRef(null);
 
   useEffect(() => {
     if (!loading) { setLoadingMsgIdx(0); return; }
@@ -88,6 +91,16 @@ export default function Sinnyeon() {
     if (y === '2026' || y === '2027') setForecastYear(y);
     // 결제에서 돌아왔거나, 다른 결과에서 생년월일을 들고 왔거나, 2026이면 인트로 없이 바로 입력
     if (router.query.orderId || router.query.by || y === '2026') setIntroDone(true);
+    // 결제하려고 로그인하고 돌아왔으면 읽던 풀이를 그대로 다시 펼친다
+    if (!router.query.orderId) {
+      const kept = takeReading('sinnyeon' + (y === '2026' ? '2026' : '2027'));
+      if (kept) {
+        setIntroDone(true); setForm(kept.form); setAsk(kept.ask); setToc(kept.toc); setChars(kept.chars);
+        setPreview(kept.preview); setOrderId(kept.orderId); setPhone(kept.phone);
+        setLocked(true); setStep('result'); setCameBack(true);
+        return;
+      }
+    }
     // 다른 결과 화면에서 넘어오면 생년월일을 미리 채운다 (by·bm·bd = 태어난 해·달·날)
     const q = router.query;
     if (q.by && q.bm && q.bd) setForm(f => ({ ...f, name: q.name || f.name, year: q.by, month: q.bm, day: q.bd, hour: q.hour || f.hour, gender: q.gender || f.gender, calendar: q.calendar || f.calendar }));
@@ -103,6 +116,11 @@ export default function Sinnyeon() {
     setRestoring(true);
     pollReveal(oid, 0);
   }, [router.isReady]);
+
+  // 돌아온 사람에게는 결제 칸부터 보여준다
+  useEffect(() => {
+    if (cameBack && payBox.current) payBox.current.scrollIntoView({ block: 'center' });
+  }, [cameBack]);
 
   const pollReveal = async (oid, attempt) => {
     try {
@@ -217,7 +235,8 @@ export default function Sinnyeon() {
       });
       const data = await res.json();
       if (res.status === 401 && data.needLogin) {
-        window.location.href = '/login?callbackUrl=' + encodeURIComponent(window.location.pathname + window.location.search);
+        keepReading('sinnyeon' + forecastYear, { form, ask, toc, chars, preview, orderId, phone });
+        window.location.href = '/login?callbackUrl=' + encodeURIComponent(`/sinnyeon?year=${forecastYear}`);
         return;
       }
       if (!res.ok || !data.payurl) {
@@ -436,6 +455,7 @@ export default function Sinnyeon() {
                     </div>
                   </div>
 
+                  {cameBack && <p ref={payBox} style={{color:'#E8C87E',fontSize:'13px',marginBottom:'10px'}}>읽던 풀이 그대로 있어요. 이어서 결제하면 돼요.</p>}
                   <input
                     type="tel"
                     value={phone}
@@ -462,7 +482,7 @@ export default function Sinnyeon() {
                 <YearCard card={card} name={form.name} />
 
                 <div style={{display:'flex',gap:'10px'}}>
-                  <button onClick={()=>{setStep('input');setResult('');setPreview('');setLocked(false);setOrderId(null);setCard(null);router.replace('/sinnyeon');}} style={{flex:1,background:'rgba(232,200,126,0.1)',color:'#E8C87E',padding:'14px',border:'1px solid rgba(232,200,126,0.3)',borderRadius:'4px',fontSize:'14px',cursor:'pointer'}}>
+                  <button onClick={()=>{setStep('input');setResult('');setPreview('');setLocked(false);setOrderId(null);setCard(null);setCameBack(false);router.replace('/sinnyeon');}} style={{flex:1,background:'rgba(232,200,126,0.1)',color:'#E8C87E',padding:'14px',border:'1px solid rgba(232,200,126,0.3)',borderRadius:'4px',fontSize:'14px',cursor:'pointer'}}>
                     다시 보기
                   </button>
                   <a href="/" style={{flex:1,textAlign:'center',background:'none',color:'rgba(237,233,242,0.4)',padding:'14px',border:'1px solid rgba(255,255,255,0.1)',borderRadius:'4px',fontSize:'14px',textDecoration:'none'}}>
