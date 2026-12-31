@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
+import YearCard from '../../lib/YearCard';
 import { DAY_TYPES, ELEMENT_COLOR, TypeIcon } from '../../lib/dayTypes';
 
 const SECTION_EMOJI = /^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
@@ -68,6 +69,7 @@ export default function VaultItem() {
                 <div>{s}</div>
               </div>
             ))}
+            {it.input?.card && <YearCard card={it.input.card} name={it.input.name} />}
           </>
         )}
       </main>

@@ -3,6 +3,8 @@ import { useRouter } from 'next/router';
 import Head from 'next/head';
 import PageHero from '../lib/PageHero';
 import { StoryIntro } from '../lib/Cinema';
+import YearCard from '../lib/YearCard';
+import { LOVE_STATUS, FOCUS, WORRY_MAX, needsCare } from '../lib/sinnyeonAsk';
 
 // 2027 인트로 영상: 준비되면 경로를 넣는다 (없으면 그림 + 다가가는 효과)
 const Y2027_VIDEO = '/vid/y2027_intro.mp4';
@@ -39,6 +41,9 @@ function getLoadingMessages(year) {
 
 const PRICES = { '2027': 7900, '2026': 4900 };
 
+// 풀이 분량을 A4 장수로 바꾼다 (11pt·여백 2cm로 뽑아 재 보니 한 장에 1,500자쯤). 부풀리지 않게 내림한다
+const a4Pages = (chars) => Math.max(1, Math.floor(chars / 1500));
+
 function makeOrderId() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
   return 'ord-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
@@ -49,6 +54,12 @@ export default function Sinnyeon() {
   const [step, setStep] = useState('input');
   const [forecastYear, setForecastYear] = useState('2027');
   const [form, setForm] = useState({ name: '', year: '', month: '', day: '', hour: '', gender: '', calendar: '양력' });
+  const [ask, setAsk] = useState({ love: '', focus: [], worry: '' });
+  const [card, setCard] = useState(null);
+  const [toc, setToc] = useState([]);
+  const [chars, setChars] = useState(0);
+  const [writing, setWriting] = useState(false); // 앞부분은 보여주고 나머지를 뒤에서 쓰는 중
+  const [doneCount, setDoneCount] = useState(0);
   const [result, setResult] = useState('');
   const [preview, setPreview] = useState('');
   const [locked, setLocked] = useState(false);
@@ -102,7 +113,8 @@ export default function Sinnyeon() {
           setResult(data.stash.full || '');
           setLocked(false);
           if (data.stash.meta) {
-            const { forecastYear: fy, ...rest } = data.stash.meta;
+            const { forecastYear: fy, card: savedCard, ...rest } = data.stash.meta;
+            setCard(savedCard || null);
             setForm(f => ({ ...f, ...rest }));
             if (fy) setForecastYear(fy);
           }
@@ -138,9 +150,37 @@ export default function Sinnyeon() {
       const res = await fetch('/api/saju', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'sinnyeon', ...form, forecastYear, orderId: oid })
+        body: JSON.stringify({ type: 'sinnyeon', ...form, ...ask, forecastYear, orderId: oid, stream: true })
       });
+
+      // 쓰는 대로 받아서 바로 보여준다 (한 줄에 JSON 하나)
+      if (res.ok && res.body && (res.headers.get('content-type') || '').includes('ndjson')) {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = '', text = '', finished = false;
+        const handle = (o) => {
+          if (o.t === 'start') { setToc(o.toc); setLocked(true); setWriting(true); setDoneCount(0); setChars(0); setPreview(''); }
+          else if (o.t === 'text') { text += o.v; setPreview(text); setLoading(false); }
+          else if (o.t === 'preview') { setPreview(o.v); setLoading(false); }
+          else if (o.t === 'progress') setDoneCount(o.n);
+          else if (o.t === 'done') { finished = true; setChars(o.chars); setWriting(false); setLoading(false); }
+          else if (o.t === 'error') { throw new Error(o.message); }
+        };
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          const lines = buf.split('\n');
+          buf = lines.pop();
+          lines.filter(Boolean).forEach(l => handle(JSON.parse(l)));
+        }
+        if (!finished) throw new Error('stream ended early');
+        return;
+      }
+
       const data = await res.json();
+      setCard(data.card || null);
+      setToc(data.toc || []); setChars(data.chars || 0);
       if (data.locked) {
         setPreview(data.preview || '');
         setLocked(true);
@@ -150,7 +190,8 @@ export default function Sinnyeon() {
       }
       setLoading(false);
     } catch {
-      setResult('잠시 후 다시 시도해주세요.');
+      setLocked(false); setWriting(false);
+      setResult('풀이를 다 쓰지 못했어요. 아래 "다시 보기"를 눌러 한 번 더 해 주세요. 결제는 되지 않았어요.');
       setLoading(false);
     }
   };
@@ -234,8 +275,16 @@ export default function Sinnyeon() {
           <div style={{maxWidth:'480px',margin:'0 auto',padding:'24px 20px 80px'}}>
             <PageHero img={forecastYear === '2027' ? 'y2027' : 'y2026'} alt={`${YEAR_INFO[forecastYear].label} 신년운세`} />
             <div style={{fontSize:'10px',letterSpacing:'4px',color:'rgba(232,200,126,0.4)',marginBottom:'12px'}}>{YEAR_INFO[forecastYear].label}</div>
-            <h2 style={{fontFamily:"'Cormorant Garamond', 'Noto Serif KR', serif",fontSize:'30px',fontWeight:'600',marginBottom:'8px',color:'#E8C87E',letterSpacing:'-0.5px'}}>나의 운은<br/>어떻게 흘러갈까요</h2>
-            <p style={{fontSize:'12px',color:'rgba(237,233,242,0.3)',marginBottom:'36px',letterSpacing:'1px'}}>생년월일시로 1월부터 12월까지 12가지로 풀어드려요</p>
+            <h2 style={{fontFamily:"'Noto Serif KR', serif",fontSize:'30px',fontWeight:'700',marginBottom:'8px',color:'#E8C87E',letterSpacing:'-0.5px',lineHeight:'1.35',wordBreak:'keep-all'}}>{forecastYear === '2027' ? <>2027년,<br/>돈 들어오는 달은<br/>따로 있어요</> : <>올해 유독 힘들었다면<br/>이유가 있어요</>}</h2>
+            <p style={{fontSize:'13px',color:'rgba(237,233,242,0.6)',marginBottom:'16px'}}>{forecastYear === '2027' ? '그 달이 언제인지, 조심할 달은 언제인지 내 사주로 짚어 드려요' : '내 사주로 본 2026년, 달마다 풀어 드려요'}</p>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'8px',marginBottom:'32px'}}>
+              {[['14가지','돈·일·연애·건강'],['12개월','달마다 할 일'],['저장용 한 장','돈 들어오는 달']].map(([t,d])=>(
+                <div key={t} style={{border:'1px solid rgba(232,200,126,0.25)',borderRadius:'8px',padding:'12px 4px',textAlign:'center',background:'rgba(232,200,126,0.05)'}}>
+                  <div style={{fontSize:'14px',fontWeight:'500',color:'#E8C87E'}}>{t}</div>
+                  <div style={{fontSize:'11px',color:'rgba(237,233,242,0.6)',marginTop:'3px'}}>{d}</div>
+                </div>
+              ))}
+            </div>
 
             <div style={{marginBottom:'20px'}}>
               <label style={S.label}>이름</label>
@@ -287,6 +336,33 @@ export default function Sinnyeon() {
               </div>
             </div>
 
+            <div style={{borderTop:'1px solid rgba(232,200,126,0.15)',paddingTop:'24px',marginBottom:'28px'}}>
+              <div style={{fontSize:'16px',fontWeight:'500',color:'#E8C87E',marginBottom:'4px'}}>조금만 더 알려 주세요</div>
+              <p style={{fontSize:'12px',color:'rgba(237,233,242,0.55)',marginBottom:'20px'}}>안 골라도 볼 수 있어요. 알려 주면 내 상황에 맞춰 풀어 드려요.</p>
+
+              <div role="group" aria-label="지금 연애 상태" style={{marginBottom:'20px'}}>
+                <div style={{fontSize:'13px',color:'rgba(237,233,242,0.85)',marginBottom:'8px'}}>지금 연애 상태는?</div>
+                <div style={{display:'grid',gridTemplateColumns:'repeat(5,1fr)',gap:'6px'}}>
+                  {LOVE_STATUS.map(v=>(
+                    <button key={v} type="button" aria-pressed={ask.love===v} onClick={()=>setAsk(a=>({...a,love:a.love===v?'':v}))} style={{...S.selectBtn(ask.love===v),padding:'12px 2px',whiteSpace:'nowrap'}}>{v}</button>
+                  ))}
+                </div>
+              </div>
+
+              <div role="group" aria-label="가장 궁금한 것" style={{marginBottom:'20px'}}>
+                <div style={{fontSize:'13px',color:'rgba(237,233,242,0.85)',marginBottom:'8px'}}>{forecastYear}년에 제일 궁금한 건? <span style={{color:'rgba(237,233,242,0.5)'}}>2개까지</span></div>
+                <div style={{display:'grid',gridTemplateColumns:'repeat(5,1fr)',gap:'6px'}}>
+                  {FOCUS.map(v=>{ const on=ask.focus.includes(v); const full=!on&&ask.focus.length>=2; return (
+                    <button key={v} type="button" aria-pressed={on} disabled={full} onClick={()=>setAsk(a=>({...a,focus:on?a.focus.filter(f=>f!==v):[...a.focus,v]}))} style={{...S.selectBtn(on),padding:'12px 2px',opacity:full?0.45:1}}>{v}</button>
+                  );})}
+                </div>
+              </div>
+
+              <label htmlFor="worry" style={{display:'block',fontSize:'13px',color:'rgba(237,233,242,0.85)',marginBottom:'8px'}}>요즘 고민 한 줄 <span style={{color:'rgba(237,233,242,0.5)'}}>안 써도 돼요</span></label>
+              <textarea id="worry" rows={2} maxLength={WORRY_MAX} value={ask.worry} onChange={e=>setAsk({...ask,worry:e.target.value})} placeholder="예: 이직할지 말지 고민이에요" style={{...S.input,resize:'none',lineHeight:'1.6',display:'block'}}/>
+              <div style={{textAlign:'right',fontSize:'11px',color:'rgba(237,233,242,0.45)',marginTop:'4px'}}>{ask.worry.length}/{WORRY_MAX}</div>
+            </div>
+
             {error && <p style={{color:'#ff6b6b',fontSize:'13px',marginBottom:'16px',padding:'10px 14px',background:'rgba(255,107,107,0.08)',borderRadius:'4px'}}>⚠️ {error}</p>}
 
             <button onClick={handleSubmit} style={{width:'100%',background:'rgba(232,200,126,0.1)',color:'#E8C87E',padding:'16px',border:'1px solid rgba(232,200,126,0.4)',borderRadius:'2px',fontSize:'14px',fontWeight:'500',cursor:'pointer',letterSpacing:'2px',fontFamily:'inherit'}}>
@@ -304,6 +380,13 @@ export default function Sinnyeon() {
               <p style={{color:'rgba(237,233,242,0.4)',fontSize:'13px'}}>{YEAR_INFO[forecastYear].ganji} · {form.year}년 {form.month}월 {form.day}일생</p>
             </div>
 
+            {needsCare(ask.worry) && (
+              <div style={{background:'rgba(240,160,168,0.1)',border:'1px solid rgba(240,160,168,0.45)',borderRadius:'8px',padding:'18px',marginBottom:'20px',fontSize:'14px',lineHeight:'1.8'}}>
+                적어 준 글을 읽고 걱정이 됐어요. 지금 많이 힘들다면 혼자 견디지 말고 꼭 누군가와 이야기해 주세요.<br/>
+                <a href="tel:109" style={{color:'#F0A0A8',fontWeight:'700'}}>자살예방상담전화 109</a>는 24시간 받아요.
+              </div>
+            )}
+
             {(loading || restoring) ? (
               <div style={{textAlign:'center',padding:'60px 0'}}>
                 <div style={{fontSize:'44px',marginBottom:'20px'}}>{YEAR_INFO[forecastYear].emoji}</div>
@@ -317,8 +400,41 @@ export default function Sinnyeon() {
                 <div style={{position:'relative',background:'linear-gradient(180deg,rgba(11,10,31,0) 0%,rgba(11,10,31,0.97) 60%)',height:'80px',marginTop:'-80px',marginBottom:'8px',pointerEvents:'none'}} />
 
                 <div style={{background:'rgba(232,200,126,0.06)',border:'1px solid rgba(232,200,126,0.3)',borderRadius:'6px',padding:'24px',marginBottom:'20px',textAlign:'center'}}>
-                  <div style={{fontFamily:"'Cormorant Garamond', serif",fontSize:'17px',color:'#E8C87E',marginBottom:'6px'}}>1월부터 12월까지 달마다의 흐름, 재물·일·애정·건강까지</div>
-                  <div style={{fontSize:'12px',color:'rgba(237,233,242,0.4)',marginBottom:'18px'}}>결제하면 나머지 11가지 풀이를 바로 볼 수 있어요</div>
+                  <div style={{fontFamily:"'Noto Serif KR', serif",fontSize:'20px',fontWeight:'700',lineHeight:'1.45',wordBreak:'keep-all',color:'#E8C87E',marginBottom:'6px'}}>{forecastYear === '2027' ? <>돈 들어오는 달,<br/>언제인지 열어 볼까요?</> : '1월부터 12월까지, 달마다 풀어 드려요'}</div>
+                  <div style={{fontSize:'12px',color:'rgba(237,233,242,0.6)',marginBottom:'18px'}}>결제하면 나머지 {toc.length > 2 ? toc.length - 2 : 12}가지 풀이를 바로 볼 수 있어요</div>
+
+                  {toc.length > 2 && (
+                    <div style={{background:'rgba(11,10,31,0.5)',border:'1px solid rgba(232,200,126,0.25)',borderRadius:'10px',padding:'16px 14px',marginBottom:'12px',textAlign:'left'}}>
+                      <div style={{textAlign:'center',fontSize:'15px',color:'#E8C87E',fontWeight:'500'}}>{writing ? `${form.name || '의뢰인'}님 풀이를 쓰고 있어요` : `${form.name || '의뢰인'}님 풀이, A4 약 ${a4Pages(chars)}장`}</div>
+                      <div style={{textAlign:'center',fontSize:'12px',color:'rgba(237,233,242,0.6)',margin:'2px 0 14px'}}>{writing ? `${toc.length}가지 중 ${doneCount}가지 완성` : `총 ${chars.toLocaleString()}자 · ${toc.length}가지 항목`}</div>
+                      {writing && (
+                        <div role="progressbar" aria-valuemin={0} aria-valuemax={toc.length} aria-valuenow={doneCount} style={{height:'6px',borderRadius:'3px',background:'rgba(232,200,126,0.15)',overflow:'hidden',margin:'-4px 0 14px'}}>
+                          <div style={{height:'100%',width:`${Math.max(4, doneCount/toc.length*100)}%`,background:'#E8C87E',borderRadius:'3px',transition:'width .6s ease'}} />
+                        </div>
+                      )}
+                      <ol style={{listStyle:'none',display:'grid',gap:'9px'}}>
+                        {toc.map((t,i)=>(
+                          <li key={i} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:'8px',fontSize:'13px',lineHeight:'1.4',color:i<2?'rgba(237,233,242,0.5)':'#EDE9F2'}}>
+                            <span>{t}</span>
+                            <span style={{flexShrink:0,fontSize:'11px',color:i<2?'rgba(237,233,242,0.5)':'#E8C87E'}}>{i<2?'위에서 봤어요':'결제 후'}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
+
+                  <div style={{background:'rgba(11,10,31,0.5)',border:'1px solid rgba(232,200,126,0.25)',borderRadius:'10px',padding:'16px 12px',marginBottom:'18px'}}>
+                    <div style={{fontSize:'14px',color:'#E8C87E',fontWeight:'500',marginBottom:'12px'}}>저장해 두고 보는 {forecastYear}년 한 장도 드려요</div>
+                    <div style={{border:'1px solid #E8C87E',borderRadius:'8px',background:'rgba(232,200,126,0.12)',padding:'10px',marginBottom:'12px',fontSize:'14px',color:'#E8C87E',fontWeight:'500'}}>돈 들어오는 달 <b>?월 · ?월</b></div>
+                    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'10px'}}>
+                      {[['좋은 달 3개','#E8C87E'],['조심할 달 3개','#F0A0A8']].map(([t,c])=>(
+                        <div key={t}>
+                          <div style={{fontSize:'12px',color:c,marginBottom:'6px'}}>{t}</div>
+                          <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'4px'}}>{[0,1,2].map(i=><div key={i} style={{border:`1px solid ${c}66`,borderRadius:'6px',padding:'8px 0',fontSize:'13px',color:c}}>?월</div>)}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
 
                   <input
                     type="tel"
@@ -328,8 +444,8 @@ export default function Sinnyeon() {
                     style={{...S.input,marginBottom:'10px',textAlign:'center'}}
                   />
                   {payError && <p style={{color:'#ff6b6b',fontSize:'12px',marginBottom:'10px'}}>{payError}</p>}
-                  <button onClick={startPayment} disabled={paying} style={{width:'100%',background:'#8b2e00',color:'#E8C87E',padding:'16px',border:'1.5px solid #c4712a',borderRadius:'4px',fontSize:'15px',fontWeight:'700',cursor:paying?'default':'pointer',opacity:paying?0.6:1,fontFamily:'inherit'}}>
-                    {paying ? '결제창 여는 중...' : `₩${PRICES[forecastYear].toLocaleString()} 결제하고 전체 보기`}
+                  <button onClick={startPayment} disabled={paying || writing} style={{width:'100%',background:'#8b2e00',color:'#E8C87E',padding:'16px',border:'1.5px solid #c4712a',borderRadius:'4px',fontSize:'15px',fontWeight:'700',cursor:paying||writing?'default':'pointer',opacity:paying||writing?0.6:1,fontFamily:'inherit'}}>
+                    {paying ? '결제창 여는 중...' : writing ? '나머지 풀이를 쓰는 중이에요' : `₩${PRICES[forecastYear].toLocaleString()} 결제하고 전체 보기`}
                   </button>
                 </div>
 
@@ -343,8 +459,10 @@ export default function Sinnyeon() {
                   {result}
                 </div>
 
+                <YearCard card={card} name={form.name} />
+
                 <div style={{display:'flex',gap:'10px'}}>
-                  <button onClick={()=>{setStep('input');setResult('');setPreview('');setLocked(false);setOrderId(null);router.replace('/sinnyeon');}} style={{flex:1,background:'rgba(232,200,126,0.1)',color:'#E8C87E',padding:'14px',border:'1px solid rgba(232,200,126,0.3)',borderRadius:'4px',fontSize:'14px',cursor:'pointer'}}>
+                  <button onClick={()=>{setStep('input');setResult('');setPreview('');setLocked(false);setOrderId(null);setCard(null);router.replace('/sinnyeon');}} style={{flex:1,background:'rgba(232,200,126,0.1)',color:'#E8C87E',padding:'14px',border:'1px solid rgba(232,200,126,0.3)',borderRadius:'4px',fontSize:'14px',cursor:'pointer'}}>
                     다시 보기
                   </button>
                   <a href="/" style={{flex:1,textAlign:'center',background:'none',color:'rgba(237,233,242,0.4)',padding:'14px',border:'1px solid rgba(255,255,255,0.1)',borderRadius:'4px',fontSize:'14px',textDecoration:'none'}}>
