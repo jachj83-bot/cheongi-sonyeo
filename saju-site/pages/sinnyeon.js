@@ -162,6 +162,7 @@ export default function Sinnyeon() {
       return;
     }
     setError(''); setLoading(true); setStep('result');
+    window.scrollTo(0, 0); // 입력칸 맨 아래에서 눌렀으니 풀이는 처음부터 보이게 올린다
     const oid = makeOrderId();
     setOrderId(oid);
     try {
