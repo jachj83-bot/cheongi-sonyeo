@@ -10,7 +10,7 @@ export async function saveToVault(uid, { kind, title, subtitle, input, gan, text
     input: input || null,
     gan: gan || null,
     paid: !!paid,
-    text: String(text).slice(0, 20000),
+    text: String(text).slice(0, 60000), // 신년운세가 3만 자쯤이라 넉넉히 둔다
     savedAt: new Date().toISOString(),
   };
   await pushJSON(`vault:${uid}`, item, 50);
