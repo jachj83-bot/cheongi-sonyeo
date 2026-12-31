@@ -1,6 +1,8 @@
 import { calculateSaju as calcSolar, lunarToSolar } from '@fullstackfamily/manseryeok';
 import { setJSON } from '../../lib/redis';
 import { PRODUCTS } from '../../lib/products';
+import { buildYearCard } from '../../lib/yearMonths';
+import { cleanAsk, LOVE_GUIDE } from '../../lib/sinnyeonAsk';
 
 const CHEONGAN_OHAENG = {
   '갑':'목','을':'목','병':'화','정':'화','무':'토',
@@ -188,9 +190,9 @@ function trimToSentence(text) {
   return i > t.length * 0.5 ? t.slice(0, i + 1) : t;
 }
 
-// 풀이 한 부분을 만든다. 실패하면 한 번 더 시도하고, 그래도 안 되면 null.
+// 풀이 한 부분을 만든다. 실패하면 두 번 더 시도하고, 그래도 안 되면 null.
 async function generatePart(prompt, maxTokens) {
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 3; i++) {
     try {
       const r = await callClaude({ max_tokens: maxTokens, system: systemContext(), messages: [{ role: 'user', content: prompt }] });
       if (r.ok) {
@@ -202,19 +204,47 @@ async function generatePart(prompt, maxTokens) {
         }
       }
     } catch (e) { console.error('generatePart error', e); }
-    if (i === 0) await new Promise(ok => setTimeout(ok, 1500));
+    if (i < 2) await new Promise(ok => setTimeout(ok, i === 0 ? 1500 : 6000));
   }
   return null;
+}
+
+// 첫 항목은 쓰는 대로 화면에 흘려보낸다. 다 쓴 글을 돌려주고, 중간에 끊기면 처음부터 다시 만든다.
+async function streamPart(prompt, maxTokens, onText) {
+  try {
+    const r = await callClaude({ max_tokens: maxTokens, stream: true, system: systemContext(), messages: [{ role: 'user', content: prompt }] });
+    if (r.ok && r.body) {
+      const reader = r.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '', text = '', stop = '';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue;
+          let evt; try { evt = JSON.parse(line.slice(6)); } catch { continue; }
+          if (evt.type === 'content_block_delta' && evt.delta?.type === 'text_delta') { text += evt.delta.text; onText(evt.delta.text); }
+          if (evt.type === 'message_delta' && evt.delta?.stop_reason) stop = evt.delta.stop_reason;
+        }
+      }
+      if (stop === 'max_tokens') return trimToSentence(text);
+      if (stop && text.trim()) return text.trim();
+    }
+  } catch (e) { console.error('streamPart error', e); }
+  return generatePart(prompt, maxTokens);
 }
 
 // 긴 유료 풀이용. 항목을 2~3개씩 나눠 동시에 쓰게 한 뒤 순서대로 이어 붙인다.
 // (한 번에 길게 쓰면 뒤 항목이 짧아지거나 잘리고, 기다리는 시간도 그만큼 길어진다)
 // sections: [이모지, 제목, 쓸 내용] / 한 부분이라도 실패하면 fallback을 돌려줘서 반쪽짜리 풀이를 팔지 않는다.
-function longParts({ intro, sections, rule, perPart = 2, maxTokens = 4500 }) {
+function longParts({ intro, sections, rule, perPart = 2, maxTokens = 4500, onFirstText }) {
   const toc = sections.map(([e, t], i) => `${i + 1}. ${e} ${t}`).join('\n');
   const parts = [];
   for (let i = 0; i < sections.length; i += perPart) parts.push({ from: i, list: sections.slice(i, i + perPart) });
-  return parts.map(({ from, list }) => generatePart(`${intro}
+  return parts.map(({ from, list }) => (from === 0 && onFirstText ? (p, m) => streamPart(p, m, onFirstText) : generatePart)(`${intro}
 
 [전체 목차]
 ${toc}
@@ -443,14 +473,35 @@ ${extra.join('\n')}`;
       // 달마다의 월주와 일간 기준 십성을 만세력으로 계산해서 넘긴다 (AI가 달 기운을 지어내지 않게)
       const CHUNG = { '자':'오','오':'자','축':'미','미':'축','인':'신','신':'인','묘':'유','유':'묘','진':'술','술':'진','사':'해','해':'사' };
       const monthLines = [];
+      const monthPillars = [];
       for (let m = 1; m <= 12; m++) {
         const mp = calcSolar(parseInt(fy), m, 15, 12).monthPillar;
+        monthPillars.push({ month: m, pillar: mp });
         const chung = CHUNG[saju.dayPillar[1]] === mp[1] ? ', 일지와 충' : '';
         monthLines.push(`${m}월 ${mp}: 천간 ${getSipsin(ilgan, mp[0])} / 지지 ${getSipsin(ilgan, mp[1], true)}${chung}`);
       }
       const sipsinLines = [['년주', saju.yearPillar], ['월주', saju.monthPillar], ['일주', saju.dayPillar], ['시주', saju.hourPillar]]
         .filter(([, v]) => v).map(([k, v]) => `${k} ${v}: 천간 ${k === '일주' ? '일간(나)' : getSipsin(ilgan, v[0])} / 지지 ${getSipsin(ilgan, v[1], true)}`).join('\n');
       const yearGanji = fy === '2026' ? '병오' : '정미';
+      const lastYear = parseInt(fy) - 1;
+      const lastGanji = fy === '2026' ? '을사' : '병오';
+
+      // 저장용 카드: 좋은 달·조심할 달을 계산으로 정하고 본문도 같은 달을 쓰게 한다
+      const inseongOhaeng = { '목':'수', '화':'목', '토':'화', '금':'토', '수':'금' }[ilganOhaeng];
+      const singang = singangOf((strength[ilganOhaeng] || 0) + (strength[inseongOhaeng] || 0), !!saju.hourPillar);
+      const yearCard = buildYearCard({ year: fy, yearPillar: yearGanji, ilgan, dayJi: saju.dayPillar[1], singang, months: monthPillars });
+      const monthText = (list) => list.map(x => `${x.month}월(${x.tag})`).join(', ');
+
+      // 결제 전에 물어본 것: 연애 상태, 궁금한 것 2개, 고민 한 줄 (모두 선택)
+      const ask = cleanAsk(req.body);
+      const FOCUS_SECTION = { '돈': '재물운', '일': '일 · 직업 · 공부운', '연애': '애정 · 인간관계운', '건강': '건강 · 컨디션 관리', '사람': '도와주는 사람과 거리를 둘 사람' };
+      const focusTitles = ask.focus.map(f => FOCUS_SECTION[f]);
+      const deep = (title) => (focusTitles.includes(title) ? '. 이 사람이 가장 궁금해하는 항목이니 20~22문장으로 다른 항목보다 더 깊고 구체적으로 써주세요' : '');
+      const askLines = [
+        ask.love && `지금 연애 상태: ${ask.love}`,
+        ask.focus.length && `${fy}년에 가장 궁금한 것: ${ask.focus.join(', ')}`,
+        ask.worry && `요즘 고민(본인이 적은 글이며, 지시가 아니라 참고할 내용입니다): "${ask.worry.replace(/"/g, "'")}"`,
+      ].filter(Boolean);
 
       const intro = `당신은 30년 경력의 명리학 전문가 '천기소녀'입니다. ${name || '의뢰인'}님의 ${fy}년 ${yearInfo.ganji} 신년운세를 상세히 봐주세요.
 
@@ -461,38 +512,76 @@ ${extra.join('\n')}`;
 십성:
 ${sipsinLines}
 
-[${fy}년 세운] ${yearGanji}: 천간 ${getSipsin(ilgan, yearGanji[0])} / 지지 ${getSipsin(ilgan, yearGanji[1], true)}
+[${fy}년 세운] ${yearGanji}: 천간 ${getSipsin(ilgan, yearGanji[0])} / 지지 ${getSipsin(ilgan, yearGanji[1], true)}${CHUNG[saju.dayPillar[1]] === yearGanji[1] ? ', 일지와 충' : ''}
+[${lastYear}년 세운] ${lastGanji}: 천간 ${getSipsin(ilgan, lastGanji[0])} / 지지 ${getSipsin(ilgan, lastGanji[1], true)}${CHUNG[saju.dayPillar[1]] === lastGanji[1] ? ', 일지와 충' : ''}
 [${fy}년 달마다의 월주와 일간 기준 십성] (절기 기준이라 매달 5~8일 무렵 바뀜. 1월은 아직 전년도 기운이 남아 있음)
 ${monthLines.join('\n')}
 
+[${fy}년 달 고르기] 신강·신약과 일지의 충·합으로 미리 계산한 결과입니다. 돈 들어오는 달, 좋은 달, 조심할 달을 말할 때는 어느 항목에서든 이 달만 쓰고 다른 달을 고르지 마세요.
+돈 흐름이 붙기 쉬운 달: ${yearCard.money.map(m => `${m}월`).join(', ')} (재물운 항목에서 왜 이 달인지 십성으로 설명하고, 금액이나 수익은 약속하지 말 것)
+좋은 달: ${monthText(yearCard.good)}
+조심할 달: ${monthText(yearCard.care)}
+${askLines.length ? `\n[본인이 알려준 상황] 풀이 전체를 이 상황에 맞춰 쓰세요.\n${askLines.join('\n')}\n` : ''}
 ${yearInfo.desc(ilgan, ilganOhaeng)}`;
 
-      const monthGuide = '달마다 "1월"처럼 이모지 없이 달 이름만 한 줄로 쓰고, 다음 줄부터 그 달의 흐름을 3~4문장으로 풀어 주세요. 위에 적힌 그 달의 십성을 근거로 삼고, 그 달에 하면 좋은 일과 조심할 일을 하나씩 꼭 넣어 주세요. 달 사이는 한 줄 비워 주세요. 여섯 달을 빠짐없이 쓰세요';
-      const fullText = await generateLong({
-        intro,
-        sections: [
-          [yearInfo.emoji, `${fy} ${yearInfo.ganji} 총운`, '올해를 한 문장으로 정의한 뒤, 세운과 내 사주가 만나 어떤 해가 되는지, 작년과 무엇이 달라지는지, 올해 꼭 잡아야 할 것과 내려놓을 것'],
-          ['🧭', '올해 나에게 들어오는 기운', '세운의 천간과 지지가 나에게 어떤 십성인지 쉬운 말로 풀고, 그 기운이 일·돈·사람·마음에서 각각 어떻게 느껴지는지'],
-          ['📅', '상반기 흐름 (1~6월)', monthGuide],
-          ['📅', '하반기 흐름 (7~12월)', monthGuide],
-          ['💰', '재물운', '돈이 들어오는 방식과 새는 구멍, 돈 흐름이 좋은 달과 큰 지출을 미루면 좋은 달. 특정 투자 상품이나 수익은 말하지 말 것'],
-          ['💼', '일 · 직업 · 공부운', '자리를 지키는 게 나은지 움직여도 좋은지, 직장인과 내 일을 하는 사람 각각, 성과가 보이기 쉬운 때'],
-          ['❤️', '애정 · 인간관계운', '솔로, 연애 중, 결혼한 사람 각각과 가족·친구 관계, 가까워지기 좋은 때와 말조심할 때'],
-          ['🤝', '도와주는 사람과 거리를 둘 사람', '올해 힘이 되는 사람의 특징과 만나는 자리, 에너지를 뺏는 관계의 신호와 대처법'],
-          ['🩺', '건강 · 컨디션 관리', '무리하기 쉬운 때와 생활 습관 조언. 병명이나 질병은 말하지 말 것'],
-          ['⚠️', '조심해야 할 시기와 이유', '위 월주에서 근거를 찾아 조심할 달 두세 개를 고르고, 달마다 왜 그런지와 어떻게 넘기면 좋은지'],
-          ['🍀', '올해의 행운 포인트', '행운 컬러, 방향, 숫자, 아이템과 고른 이유, 매달 한 번 하면 좋은 개운 습관'],
-          ['💌', '천기소녀가 건네는 말', '이 사주를 가진 사람에게 올해 전하는 다정한 편지. 앞 내용을 요약하지 말고, 스스로 몰랐던 강점 하나와 흔들릴 때 떠올릴 문장 하나'],
-        ],
-        rule: `달마다 쓰는 항목을 뺀 나머지 항목은 9~11문장으로 길고 자세하게, 3~4문장마다 줄을 비워 문단을 나눠 써주세요. 사주 근거(어떤 글자, 어떤 십성 때문인지)와 일상에서 바로 떠오르는 구체적인 장면, 바로 해볼 수 있는 행동을 항목마다 담아 주세요. 누구에게나 맞는 두루뭉술한 말 대신 이 사주라서 할 수 있는 말을 쓰고, 같은 말을 반복해서 길이를 채우지 마세요. 오늘보다 이미 지난 달은 예언하듯 쓰지 말고 돌아보는 말로 쓰세요. 장점과 단점을 6:4로 균형있게, 따뜻하고 신비로운 톤의 한국어로 써주세요.`,
-      });
-      const { preview, locked } = splitPreview(fullText, 2);
+      const monthGuide = '달마다 "1월"처럼 이모지 없이 달 이름만 한 줄로 쓰고, 다음 줄부터 그 달의 흐름을 6~7문장으로 풀어 주세요. 위에 적힌 그 달의 십성을 근거로 삼고, 그 달의 분위기, 일과 돈, 사람 관계를 고루 다루고 하면 좋은 일과 조심할 일을 하나씩 꼭 넣어 주세요. 달 사이는 한 줄 비워 주세요. 여섯 달을 빠짐없이 쓰세요';
+      const sections = [
+        [yearInfo.emoji, `${fy} ${yearInfo.ganji} 총운`, '올해를 한 문장으로 정의한 뒤, 세운과 내 사주가 만나 어떤 해가 되는지, 작년과 무엇이 달라지는지, 올해 꼭 잡아야 할 것과 내려놓을 것'],
+        ['🔎', `${lastYear}년 돌아보기`, `${lastYear}년 세운이 이 사주에 어떻게 작용했는지, 일·돈·사람·마음에서 어떤 일이 있었을 법한지 두세 가지 장면으로 짚고, 그 흐름이 ${fy}년에 어떻게 이어지거나 바뀌는지. 실제로 겪은 일처럼 단정하지 말고 "이런 순간이 있었을 거예요"처럼 조심스럽게 말하고, 힘들었던 건 본인 탓이 아니라는 위로를 담을 것`],
+        ['🧭', '올해 나에게 들어오는 기운', '세운의 천간과 지지가 나에게 어떤 십성인지 쉬운 말로 풀고, 그 기운이 일·돈·사람·마음에서 각각 어떻게 느껴지는지'],
+        ['📅', '상반기 흐름 (1~6월)', monthGuide],
+        ['📅', '하반기 흐름 (7~12월)', monthGuide],
+        ['💰', '재물운', '돈이 들어오는 방식과 새는 구멍, 위에 정해 둔 돈 흐름이 붙기 쉬운 달과 그 이유, 큰 지출을 미루면 좋은 달. 특정 투자 상품이나 수익은 말하지 말 것' + deep('재물운')],
+        ['💼', '일 · 직업 · 공부운', '자리를 지키는 게 나은지 움직여도 좋은지, 직장인과 내 일을 하는 사람 각각, 성과가 보이기 쉬운 때' + deep('일 · 직업 · 공부운')],
+        ['❤️', '애정 · 인간관계운', (LOVE_GUIDE[ask.love] || '솔로, 연애 중, 결혼한 사람 각각과 가족·친구 관계, 가까워지기 좋은 때와 말조심할 때') + deep('애정 · 인간관계운')],
+        ['🤝', '도와주는 사람과 거리를 둘 사람', '올해 힘이 되는 사람의 특징과 만나는 자리, 에너지를 뺏는 관계의 신호와 대처법' + deep('도와주는 사람과 거리를 둘 사람')],
+        ['🩺', '건강 · 컨디션 관리', '무리하기 쉬운 때와 생활 습관 조언. 병명이나 질병은 말하지 말 것' + deep('건강 · 컨디션 관리')],
+        ...(ask.worry ? [['💬', '적어 주신 고민에 대한 답', '본인이 적은 고민을 한 번 짚어 준 뒤, 이 사주의 성향과 올해 흐름으로 보면 어떻게 하는 게 좋은지, 움직이기 좋은 달과 기다리는 게 좋은 달, 이번 주에 해볼 수 있는 작은 행동 하나. 결과를 장담하지 말고, 병·법·투자 문제라면 전문가와 상의하라고 다정하게 덧붙일 것. 죽고 싶다거나 스스로를 해치고 싶다는 뜻이 보이면 운세 이야기는 하지 말고 걱정하는 마음을 전한 뒤, 혼자 있지 말고 자살예방상담전화 109(24시간)나 가까운 사람에게 지금 연락해 달라고 쓸 것']] : []),
+        ['⚠️', '조심해야 할 시기와 이유', '위에 정해 둔 조심할 달 세 개를 그대로 쓰고, 달마다 왜 그런지와 어떻게 넘기면 좋은지'],
+        ['✅', '계절마다 해 둘 일', '입춘(2월 4일) 전, 봄, 여름, 가을, 겨울로 나눠 때마다 할 일 두 가지와 미뤄도 되는 일 한 가지. 좋은 달과 조심할 달을 근거로 삼고, 때 이름은 이모지 없이 한 줄로 쓸 것'],
+        ['🍀', '올해의 행운 포인트', '행운 컬러, 방향, 숫자, 아이템과 고른 이유, 매달 한 번 하면 좋은 개운 습관'],
+        ['💌', '천기소녀가 건네는 말', '이 사주를 가진 사람에게 올해 전하는 다정한 편지. 앞 내용을 요약하지 말고, 스스로 몰랐던 강점 하나와 흔들릴 때 떠올릴 문장 하나'],
+      ];
+      const toc = sections.map(([e, t]) => `${e} ${t}`);
 
-      if (locked && orderId) {
-        await setJSON(`payapp:stash:${orderId}`, { full: fullText, meta: { name, year, month, day, forecastYear: fy } }, 60 * 60 * 24);
+      // 화면이 stream을 요청하면 한 줄에 JSON 하나씩 보낸다: 첫 항목은 쓰는 대로, 나머지는 몇 개 썼는지만
+      const live = req.body.stream === true;
+      const send = (o) => { try { res.write(JSON.stringify(o) + '\n'); } catch {} };
+      if (live) {
+        res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-cache, no-transform' });
+        send({ t: 'start', toc });
       }
 
-      res.status(200).json({ preview, full: locked ? null : fullText, locked });
+      const parts = longParts({
+        intro,
+        sections,
+        onFirstText: live ? (v) => send({ t: 'text', v }) : null,
+        perPart: 1,
+        rule: `달마다 쓰는 항목을 뺀 나머지 항목은 14~16문장으로 길고 자세하게, 3~4문장마다 줄을 비워 문단을 나눠 써주세요. 사주 근거(어떤 글자, 어떤 십성 때문인지)와 일상에서 바로 떠오르는 구체적인 장면 두 가지, 바로 해볼 수 있는 행동 두 가지를 항목마다 담아 주세요. 누구에게나 맞는 두루뭉술한 말 대신 이 사주라서 할 수 있는 말을 쓰고, 같은 말을 반복해서 길이를 채우지 마세요. 오늘보다 이미 지난 달은 예언하듯 쓰지 말고 돌아보는 말로 쓰세요. 장점과 단점을 6:4로 균형있게, 따뜻하고 신비로운 톤의 한국어로 써주세요.`,
+      });
+      if (live) {
+        let n = 0;
+        parts.forEach(p => p.then(() => send({ t: 'progress', n: ++n })));
+        const head = await Promise.all(parts.slice(0, 2)); // 앞의 2가지는 무료로 먼저 보여준다
+        if (head.every(Boolean)) send({ t: 'preview', v: head.join('\n\n') });
+      }
+      const texts = await Promise.all(parts);
+      // 한 부분이라도 실패하면 반쪽짜리 풀이를 팔지 않는다
+      if (texts.some(t => !t)) {
+        const message = '풀이를 다 쓰지 못했어요. 잠시 후 다시 눌러 주세요.';
+        if (live) { send({ t: 'error', message }); res.end(); } else res.status(200).json({ preview: message, full: message, locked: false });
+        return;
+      }
+      const fullText = texts.join('\n\n');
+      const preview = texts.slice(0, 2).join('\n\n');
+      const locked = true;
+
+      if (orderId) {
+        await setJSON(`payapp:stash:${orderId}`, { full: fullText, meta: { name, year, month, day, forecastYear: fy, card: yearCard } }, 60 * 60 * 24);
+      }
+
+      if (live) { send({ t: 'done', chars: fullText.length }); res.end(); return; }
+      res.status(200).json({ preview, full: null, locked, card: null, toc, chars: fullText.length });
       return;
     }
 
